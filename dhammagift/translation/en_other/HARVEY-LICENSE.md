@@ -8,7 +8,7 @@ amended and re-formatted version of 2017. © Peter Harvey.
 ## Permission
 
 Published on Dhamma.Gift with the author's permission. Peter Harvey sent this version to Dhamma.Gift on
-1 December 2026 and wrote: "I attach the latest version of my Dhammacakkappavatana Sutta translation. It is fine for
+1 December 2026 and wrote: "I attach the latest version of my Dhammacakkappavatana Sutta translation.I is fine for
 you to publish it on Dhamma Gift". The original email is kept by the project.
 
 ## What is here
