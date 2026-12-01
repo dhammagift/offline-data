@@ -14,7 +14,7 @@ you to publish it on Dhamma Gift". The original email is kept by the project.
 ## What is here
 
 - `sutta/sn/sn56/sn56.11_translation-en-harvey.json`: the translation, verbatim, cut onto the Mahāsaṅgīti lines.
-  His section headings and note numbers are left out; 12.4 and 12.11, which he does not repeat, stay empty.
+  His section headings and note numbers are left out, and so is the Pali name at the head of his title (the reader shows the Pali title above it); 12.4 and 12.11, which he does not repeat, stay empty.
 - `HARVEY-sn56.11-2017.docx`: the document as the author sent it, with his introduction and 24 notes.
 
 The author does not render ariya-sacca as "Noble Truth" but as "true reality for the noble ones"; see note 7 in the
