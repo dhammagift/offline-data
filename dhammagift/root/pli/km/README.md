@@ -42,4 +42,4 @@ What the edition reads at the first truth: SN 56.11 and Vinaya Mv 1.6 byādhipi 
 nirodho (nominative) in DN 22, MN 141, SN 56.11, AN 3.61 and Mv 1.6; MN 141 and DN 22 have no byādhi in the list.
 
 
-Punctuation is the edition's (. for the Khmer full stop); the Khmer editors' footnotes are left out.
+Punctuation is the edition's (. for the Khmer full stop).
