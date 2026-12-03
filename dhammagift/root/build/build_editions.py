@@ -634,6 +634,102 @@ def pts_groups():
         yield coll, out, [f + '.htm' for f in files.split(',')]
 
 
+# ---------------------------------------------------------------- Khmer (Buddhist Institute, Phnom Penh 1929-1969)
+
+# the Khmer volumes typed by Se Mong Ly (huggingface.co/datasets/siliconwat/khmer-tipitaka-transcription, CC0,
+# transliterated to Roman there) and the SC books in them; the other volumes are scans only
+def km_groups():
+    return [
+      ('vinaya', [b for b in VINAYA_BOOKS if '-vb-' in b], [1, 2, 3, 4, 5]), ('vinaya', ['pli-tv-kd'], [6, 7, 8, 9, 10, 11]),
+      ('vinaya', ['pli-tv-pvr'], [12, 13]),
+      ('dn', [f'dn{n}' for n in range(1, 14)], [14, 15]), ('dn', [f'dn{n}' for n in range(14, 24)], [16, 17]),
+      ('dn', [f'dn{n}' for n in range(24, 35)], [18, 19]),
+      ('mn', [f'mn{n}' for n in range(1, 51)], [20, 21, 22]), ('mn', [f'mn{n}' for n in range(51, 101)], [23, 24, 25]),
+      ('an', ['an1', 'an2'], [40]), ('an', ['an3'], [41]), ('an', ['an4'], [42, 43]), ('an', ['an5'], [44, 45]),
+      ('abhidhamma', ['ds'], [78, 79]), ('abhidhamma', ['vb'], [80, 81, 82]), ('abhidhamma', ['dt', 'pp'], [83])]
+KM_TITLE = re.compile(r'(sutt(a|am|o|anta|antam)|vagg(o|a)|kand(am|o|a)|khandhak(am|o|a)|nipat(o|a)|pannasak(am|o|a)?|'
+                      r'bhanavar(am|o)|uddan(am|a|agatha|agathayo)|vibhang(o|a)|niddes(o|a)|(?<!vi)matika|bhag(o|a)|'
+                      r'sikkhapad(am|a)|parajik(am|a)|sanghadises(o|a)|katha|kathavatthu|vatthu|pali|pakaran(am|a))$')
+
+
+def km_opens(line):
+    """a page that opens a sutta has its title on top, not a running head (mahānidānasuttaṃ dutiyaṃ)"""
+    ws = [norm(w) for w in line.split() if norm(w)]
+    title = r'(suttam|sutto|suttanto|suttantam|vaggo|kandam|khandhakam|nipato|pannasako)$'
+    return len(ws) > 1 and bool(ordinal(ws[-1]) and re.search(title, ws[-2]) or  # mahānidānasuttaṃ dutiyaṃ
+                                ordinal(ws[0]) and re.search(title, ws[-1]))  # dutiyaṃ sabbāsavasaṃvarasuttaṃ
+
+
+def km_line(s):
+    s = s.replace('\u17d4', '.').replace('\u0e2f', '.')  # Khmer and Thai full stop
+    s = re.sub(r'a?\u17b9', 'iṃ', s).replace('\u17ba', 'īṃ')  # tasmaឹ: the sign iṃ typed after the vowel a
+    s = re.sub(r'[\u1780-\u17ff]', '', s)  # a virama or vowel sign left in the transcription
+    s = s.replace('bv', 'bb')  # ព្វ typed "bv"
+    return s
+
+
+def km_stream(pages_json, vols):
+    """Khmer edition, typed (see KM): page number and running head dropped, a short line that is a title made a
+    heading, paragraph numbers [n] kept as para refs, the footnotes ((n) in the text, under <hr>: o. = PTS, ma. =
+    Burmese) as variant readings"""
+    pages = collections.defaultdict(list)
+    for v, p, t in json.load(open(pages_json, encoding='utf-8')):
+        pages[v].append((p, t))
+    st = Stream()
+    found = []  # the footnotes met, by their index in the text's markers
+    for v in vols:
+        buf = []
+
+        def flush():
+            text = ' '.join(buf)
+            buf.clear()
+            for part in re.split(r'(?=\[\d+(?:-\d+)?\])', text):
+                m = re.match(r'\s*\[(\d+(?:-\d+)?)\]\s*', part)
+                part = part[m.end():] if m else part
+                marks, out = [], ''
+                for x in re.split(r'(\x00\d+\x00)', part):
+                    if x.startswith('\x00'):
+                        if found[int(x.strip('\x00'))]:
+                            marks.append((len(out.rstrip()) - 1, 'note', found[int(x.strip('\x00'))]))
+                    else:
+                        out += x
+                out = ' '.join(out.split())
+                if not out:
+                    continue
+                marks = [(len(' '.join(out[:max(o, 0) + 1].split())) - 1, k, val) for o, k, val in marks]
+                st.body(out, marks + ([(0, 'para', m.group(1))] if m else []))
+        for p, t in sorted(pages[v]):
+            body, _, foot = t.partition('<hr>')
+            notes = {}
+            for f in foot.split('\n'):
+                m = re.match(r'\s*(\d+)\s*\[(.*)\]', f)
+                if m:
+                    notes[m.group(1)] = ' '.join(km_line(m.group(2)).split()).rstrip('.')
+            lines = [l.strip() for l in body.split('\n') if l.strip()]
+            if lines and lines[0].isdigit():
+                lines = lines[1:]
+            if lines and not lines[0].startswith('[') and len(lines[0].split()) <= 8 and not km_opens(lines[0]):
+                lines = lines[1:]  # running head (on a volume's first page, the book's title)
+            for l in lines:
+                l = km_line(l)
+                def mark(m):
+                    found.append(notes.get(m.group(1) or m.group(2).translate(str.maketrans('¹²³⁴⁵⁶⁷⁸⁹⁰', '1234567890')), ''))
+                    return f'\x00{len(found) - 1}\x00'
+                l = re.sub(r'\s*(?:\((\d+)\)|⁽([¹²³⁴⁵⁶⁷⁸⁹⁰]+)⁾)', mark, l)
+                l = re.sub(r'\s+([.?!,;:])', r'\1', l)
+                ws = [norm(w) for w in l.split() if norm(w)]
+                title = (not l.startswith('[') and 0 < len(ws) <= 6 and not re.search(r'[.?!]\W*$', l) and
+                         (KM_TITLE.search(ws[-1]) or (len(ws) > 1 and ordinal(ws[-1]) and KM_TITLE.search(ws[-2]))
+                          or 'namotassa' in ''.join(ws)))
+                if title and not colophon(l):
+                    flush()
+                    st.heading(re.sub(r'\x00\d+\x00', '', l), head_class(l))
+                else:
+                    buf.append(l)
+        flush()
+    return st
+
+
 # ---------------------------------------------------------------- Thai (Siam Rath 1927, E-Tipitaka palinew.sqlite)
 
 TH_CONS = {'ก': 'k', 'ข': 'kh', 'ค': 'g', 'ฆ': 'gh', 'ง': 'ṅ', 'จ': 'c', 'ฉ': 'ch', 'ช': 'j',
@@ -2427,6 +2523,7 @@ def main():
     ap.add_argument('--eds', default='bjt,my,th', help='editions to build; mso = Mahāsaṅgīti as printed, for comparison')
     ap.add_argument('--mso', help='tipitaka2500.github.io/tipitaka (World Tipiṭaka 2005), for --eds mso')
     ap.add_argument('--pts', help='GRETIL 2_pali/1_tipit (PTS, Dhammakaya input), for --eds pts')
+    ap.add_argument('--km', help='pali_pages.json: [volume, page, text] of the typed Khmer volumes, for --eds km')
     ap.add_argument('--notes', help="folder for the editions' footnotes, which collate.py puts into variant/pli/ms")
     a = ap.parse_args()
     eds = set(a.eds.split(','))
@@ -2461,6 +2558,15 @@ def main():
             ms = [p for b in inside for p in ms_files(a.ms, coll, b)]
             label = inside[0] if len(inside) == 1 else f'{inside[0]}-{inside[-1]}'
             place(pts_stream([os.path.join(a.pts, f) for f in files]), ms, 'pts', a.out, label, report, books)
+            log(report)
+    if a.km and 'km' in eds:
+        for coll, inside, vols in km_groups():
+            books = asked.intersection(inside)
+            if not books:
+                continue
+            ms = [p for b in inside for p in ms_files(a.ms, coll, b)]
+            label = f'km{vols[0]}-{vols[-1]}:{inside[0]}-{inside[-1]}'
+            place(km_stream(a.km, vols), ms, 'km', a.out, label, report, books)
             log(report)
     if a.thai and 'th' in eds:
         # SC books joined by the Siam Rath volumes they share (ja spans two, Apadāna and Bv/Cp share one)

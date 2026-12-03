@@ -1,20 +1,26 @@
 # Khmer edition (km): Buddhist Institute Tipiṭaka, Phnom Penh 1929-1969
 
-A trial cut of the texts that hold the first truth's formula (jātipi dukkhā): DN 22, MN 9, MN 28, MN 141, SN 56.11,
-AN 3.61, AN 6.63 and Vinaya Mahāvagga 1.6 (pli-tv-kd1:6.*), on the Mahāsaṅgīti lines; also SN 22.104 (what dukkha is:
-pañcupādānakkhandhātissa vacanīyaṃ).
+Every volume typed so far is built on the Mahāsaṅgīti lines by `build_editions.py --eds km` (reader `km_stream`,
+groups `km_groups`), like the other editions: the Vinaya (vols. 1-13), DN (14-19), MN 1-100 (20-25), AN 1-5 (40-45),
+Dhammasaṅgaṇī, Vibhaṅga, Dhātukathā and Puggalapaññatti (78-83), 1377 files. Match with ms 0.90-0.97 by volume
+(BJT 0.92-0.97 on the same books); check_segments.py: 75 breaks, 324 words (BJT 60 and 302 on the same books).
+The other volumes (SN, MN 101-152, AN 6-11, KN, the rest of the Abhidhamma) are scans only: a text from them is read
+by eye where it is needed (SN 22.104, SN 56.11, MN 141 below); AN 6.63 is still an OCR draft.
+
+The reader: page numbers and running heads dropped (a page that opens a sutta has its title on top instead, kept as
+the heading); the Khmer and Thai full stops (។, ฯ) are "."; the sign ឹ typed after a ("tasmaឹ") is iṃ; "bv" (for ព្វ)
+is bb; paragraph numbers [n] go to reference/. The editors' footnotes ((n) in the text; o. = PTS, ma. = Burmese) are
+written as variant notes (`--notes`, kept outside the repo like the other editions' notes).
 
 Source of the Pali, in Khmer script, transliterated to IAST (ṃ as printed):
-- typed text: Se Mong Ly's transcription, huggingface.co/datasets/siliconwat/khmer-tipitaka-transcription (CC0):
-  DN 22 (vol. 17, pp. 244-304), MN 9 (vol. 20), MN 28 (vol. 21), AN 3.61 (vol. 41), Mahāvagga 1.6 (vol. 6);
+- typed text: Se Mong Ly's transcription, huggingface.co/datasets/siliconwat/khmer-tipitaka-transcription (CC0), the
+  volumes above (DN 22 is vol. 17, pp. 244-304);
 - read from the scans by eye, line by line (5000-years.org, Bedok No.028 and No.039): MN 141 (vol. 28, scan pp. 404-428)
   and SN 56.11 (vol. 39, scan pp. 480-494); SN 22.104 (Bedok No.034, vol. 34, scan pp. 8-10, book pp. 3-5, no footnotes;
   the edition has no closing "dutiyaṃ"). DN 22 (typed) was checked against the scan (vol. 17, pp. 570-582) at the
   first truth and its analysis;
 - OCR of the scans (tesseract with siliconwat/khmer-pali-ocr), not yet read by eye: AN 6.63 (vol. 46). OCR text has
   misread letters and is a first draft: a reading from it is to be checked on the scan before it is quoted.
-
-The running heads of the typed pages are removed, and the transcription's "bv" (for ព្វ) is written "bb".
 
 ## The editors' footnotes (o. = the European, PTS, edition; ma. = the Burmese)
 
