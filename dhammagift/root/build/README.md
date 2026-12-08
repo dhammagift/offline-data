@@ -336,9 +336,13 @@ All of DN, MN, SN, AN, the Vinaya but the Pātimokkha, the Abhidhamma (of the Ya
 parts PTS printed), and KN but the Netti and the Peṭakopadesa (not PTS input in GRETIL); Milinda from `2_parcan`.
 The Jātaka is printed with its commentary: only its verses are read, which GRETIL sets apart and numbers
 (`Ja_I,1.1(=1).1:`), and `phalo ti` is read `phaloti` as ms `phalo”ti`. PTS headings are left out (`SN_1.1,1.1.
-Oghaṃ.`, English `CHAPTER I.`): they never fit the ms titles. PTS prints no end lines (`Apaṇṇakajātakaṁ paṭhamaṁ.`):
+Oghaṃ.`, English `CHAPTER I.`): they never fit the ms titles. PTS prints few end lines (`Apaṇṇakajātakaṁ paṭhamaṁ.`):
 what the alignment put on one goes to the neighbour it belongs to, the start of the next segment or the end of the
-one before. The PTS apparatus, the footnotes of the annotated version (`*ou.htm`:
+one before, unless it reads as that end line's own ms text (0.8 or more, letters compared; verse numbers aside), and
+then a word broken at a line end before it (`Accharā- saṅghāta-vaggo`) comes along. That keeps what PTS does print:
+the Apadāna `…ttherassa apadānaṃ samattaṃ`, the saṃyutta ends `Devatā-Samyuttaṃ samattaṃ`, Kathāvatthu
+`… ti kathā`, Parivāra `… niṭṭhitaṃ`, and a verse line that ends in `samattā` (snp4.12:4.4 `diṭṭhi hi tesam pi tathā
+samattā`, the first case, which `tail_split` had placed and this step had taken back): 577 segments, all read. The PTS apparatus, the footnotes of the annotated version (`*ou.htm`:
 the manuscripts' readings, `S1-3 rūpaṃ . . . aniccaṃ`), goes into the variants: `pts_notes.py` matches the annotated
 text word by word with `root/pli/pts` and puts each note on the segment of its word (61 900 of 66 900 notes; the rest
 stand on titles PTS root leaves out; the 52 000 notes on the Jātaka commentary have no place). MN 1-76, Thera- and Therīgāthā, Khuddakapāṭha, Milinda, Mahāvagga, Cullavagga

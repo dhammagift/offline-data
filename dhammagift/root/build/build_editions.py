@@ -2221,12 +2221,23 @@ def place(chunk, ms_paths, ed, out_dir, label, report, write_books=None):
                 text[k], text[nxt] = text[k] + [' '.join(ws[:cut])], [' '.join(ws[cut:])]
                 break
     if ed == 'pts':
-        # PTS prints no end lines (`Apaṇṇakajātakaṁ paṭhamaṁ.`, `Majjhimo paṇṇāsako.`): what fell on one belongs to a
+        # PTS prints few end lines (`Apaṇṇakajātakaṁ paṭhamaṁ.`, `Majjhimo paṇṇāsako.`): what fell on one belongs to a
         # neighbour, the start of the next segment's text or the end of the one before (ja163:3.1 `Yan nu`)
         for i, k in enumerate(allk):
             ws, mw = ' '.join(text[k]).split(), ms_words(k)
             end_line = colophon(ms_text.get(k, '')) or 1 < len(mw) <= 4 and ordinal(mw[-1]) and not head_key(k)
             if not ws or not end_line or set(map(norm, ws)) & set(mw) and len(ws) <= len(mw) + 1:
+                continue
+            # a verse line that ends in `samattā` is no end line: what fell on it is its own text when it reads as
+            # its ms text, letters compared (PTS snp4.12:4.4 `diṭṭhi hi tesam pi tathā samattā. 882.`, ms `Diṭṭhī hi
+            # tesampi tathā samattā.`: `tesam pi` and the verse number had made it longer than the ms line)
+            own = ''.join(w for w in map(norm, ws) if not w.isdigit())
+            if difflib.SequenceMatcher(None, own, ''.join(mw), autojunk=False).ratio() >= 0.8:
+                # its first word broken at a line end stays whole (PTS an1.60 `Accharā- saṅghāta-vaggo chaṭṭho`)
+                prv = next((x for x in reversed(allk[max(0, i - 3):i]) if text[x]), None)
+                pw = ' '.join(text[prv]).split() if prv else []
+                if pw and re.search(r'[^\W\d_]-$', pw[-1]) and ''.join(mw).startswith(norm(pw[-1]) + norm(ws[0])):
+                    text[prv], text[k] = ([' '.join(pw[:-1])] if pw[:-1] else []), [pw[-1] + ' ' + ' '.join(ws)]
                 continue
             nxt = next((x for x in allk[i + 1:i + 8] if ms_words(x) and not head_key(x)), None)
             prv = next((x for x in reversed(allk[max(0, i - 3):i]) if text[x]), None)
