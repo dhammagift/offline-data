@@ -173,6 +173,25 @@ buddhavaṃso` is 0.2, not 0.1 Buddhavaṁsa; BJT an10.119 `paṭhama paccoroha�
 segments in 96 suttas: VRI 2378, MSO 699, BJT 2; Paṭṭhāna 2946, Yamaka 106, Dhammasaṅgaṇī 11, Kathāvatthu 8,
 Vibhaṅga 6, Vinaya pj1 2.
 
+The closing `ti` of a quotation that PTS prints as a word of its own goes back to the segment it closes
+(`quote_ti_back`): PTS an1.5 `… pariyādāya tiṭṭhati ti. 6.` put `ti` in 1.3 `Pañcamaṁ.`, sn34.50 1.8 `ti || || (51)`.
+When the first word of a segment is `ti`, its own ms text does not start with ti / iti, and the ms text of the
+segment before ends a quotation (`…”ti`, or its last word is the edition's word before with ti), the `ti` and the
+danda after it go back; a sutta number stays. Not after a verb in -ti with no quotation (BJT an10.199-210 `sappatisso
+hoti …`). 3026 segments in 1570 suttas: PTS 2926, BJT 100; with it the sutta numbers and the `Sāvatthi` lines that
+followed the `ti` came to the start of their sutta (an6.107 `Tayo 'me`, sn26.1 `1-3 Sāvatthi`).
+
+A segment that holds its own line and the next one, with the next ms segment left empty and no `||` to cut at
+(`tail_split`): PTS snp4.12 4.3 held 4.4 `diṭṭhi hi tesam pi tathā samattā`, dn22 22.11 held 22.12-13; most often a
+title at the end of a section (BJT `[sāriputta sīhanādo]` dn16 1.16.0, `tatruddānaṃ`, Thai Paṭṭhāna
+`kusalattikahetudukaṃ`). The words are cut where the head still matches its own ms line as well as the whole did and
+the tail matches the empty one (letters, ratio ≥ 0.8; up to two empty lines). Not inside `[ ]` (BJT dn16 1.3.7), not a
+block over 80 words (the cut search is cubic: the Paṭṭhāna hung for 2 hours). Into an ms heading (`….0`, `….0.1`) only
+a title: not `… niṭṭhitā` (VRI kd9 7.14.32), not the start of the text under it (Thai ds1.2 41.0 `sañañojaniyā`), not a
+label that closes a section before, which BJT prints after a section (Yamaka `(anuloma okāsa)` closes 'Anulomaokāsa',
+not the next 'Anulomapuggalokāsa'; ds2.3.2 `ganthagocchakaṃ`); checked on the best cut only. 716 empty segments
+filled (1651 with their references): BJT 358, Siam Rath 284, PTS 68, VRI 6.
+
 `viewer/find_shifts.py` (from the f3 session) lists segments that still carry words of a neighbouring ms segment:
 168 before these rules, 51 after; with one-word shifts counted (f3 session) 167, then 57 in the nikāyas; after a
 review of those by eye 29 in the nikāyas (100 with KN); after a review of KN 27 + 53 = 80; with Vinaya Vibhaṅga 83, 2 of them Vinaya; with the whole Vinaya 106: the 18 in Khandhaka and Parivāra are all in
@@ -317,9 +336,13 @@ All of DN, MN, SN, AN, the Vinaya but the Pātimokkha, the Abhidhamma (of the Ya
 parts PTS printed), and KN but the Netti and the Peṭakopadesa (not PTS input in GRETIL); Milinda from `2_parcan`.
 The Jātaka is printed with its commentary: only its verses are read, which GRETIL sets apart and numbers
 (`Ja_I,1.1(=1).1:`), and `phalo ti` is read `phaloti` as ms `phalo”ti`. PTS headings are left out (`SN_1.1,1.1.
-Oghaṃ.`, English `CHAPTER I.`): they never fit the ms titles. PTS prints no end lines (`Apaṇṇakajātakaṁ paṭhamaṁ.`):
+Oghaṃ.`, English `CHAPTER I.`): they never fit the ms titles. PTS prints few end lines (`Apaṇṇakajātakaṁ paṭhamaṁ.`):
 what the alignment put on one goes to the neighbour it belongs to, the start of the next segment or the end of the
-one before. The PTS apparatus, the footnotes of the annotated version (`*ou.htm`:
+one before, unless it reads as that end line's own ms text (0.8 or more, letters compared; verse numbers aside), and
+then a word broken at a line end before it (`Accharā- saṅghāta-vaggo`) comes along. That keeps what PTS does print:
+the Apadāna `…ttherassa apadānaṃ samattaṃ`, the saṃyutta ends `Devatā-Samyuttaṃ samattaṃ`, Kathāvatthu
+`… ti kathā`, Parivāra `… niṭṭhitaṃ`, and a verse line that ends in `samattā` (snp4.12:4.4 `diṭṭhi hi tesam pi tathā
+samattā`, the first case, which `tail_split` had placed and this step had taken back): 577 segments, all read. The PTS apparatus, the footnotes of the annotated version (`*ou.htm`:
 the manuscripts' readings, `S1-3 rūpaṃ . . . aniccaṃ`), goes into the variants: `pts_notes.py` matches the annotated
 text word by word with `root/pli/pts` and puts each note on the segment of its word (61 900 of 66 900 notes; the rest
 stand on titles PTS root leaves out; the 52 000 notes on the Jātaka commentary have no place). MN 1-76, Thera- and Therīgāthā, Khuddakapāṭha, Milinda, Mahāvagga, Cullavagga
@@ -328,6 +351,14 @@ and Dhātukathā have no notes in GRETIL.
 ```
 python3 dhammagift/root/build/pts_notes.py 2_pali/1_tipit bilara-data/root/pli/ms/sutta dhammagift/root/pli/pts notes
 ```
+
+Where the GRETIL input has lost text, the PTS segments are read from the printed edition and kept in
+`pts-scan.json`; `build_editions.py` writes them over what it built (`pts_scan()`). The first case: the input jumps
+from SN 12.66 para 20 (`vaḍḍhessanti`) into SN 12.68 para 4 (`diṭṭhinijjhānakhantiyā`), so the rest of SN 12.66,
+all of SN 12.67 and the start of SN 12.68 were missing (138 segments). They are read by eye from SN II (Feer 1888)
+pp. 109-116, scan archive.org/details/in.ernet.dli.2015.281903 (PDF pp. 124-131); footnote marks are left out, the
+footnote at SN 12.66:13.10 (`B hitāya ukhāyāti`, the Burmese manuscript against `ahitāya dukkhāyāti`) is in the
+variants.
 
 ## Variant readings
 

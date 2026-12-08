@@ -634,6 +634,102 @@ def pts_groups():
         yield coll, out, [f + '.htm' for f in files.split(',')]
 
 
+# ---------------------------------------------------------------- Khmer (Buddhist Institute, Phnom Penh 1929-1969)
+
+# the Khmer volumes typed by Se Mong Ly (huggingface.co/datasets/siliconwat/khmer-tipitaka-transcription, CC0,
+# transliterated to Roman there) and the SC books in them; the other volumes are scans only
+def km_groups():
+    return [
+      ('vinaya', [b for b in VINAYA_BOOKS if '-vb-' in b], [1, 2, 3, 4, 5]), ('vinaya', ['pli-tv-kd'], [6, 7, 8, 9, 10, 11]),
+      ('vinaya', ['pli-tv-pvr'], [12, 13]),
+      ('dn', [f'dn{n}' for n in range(1, 14)], [14, 15]), ('dn', [f'dn{n}' for n in range(14, 24)], [16, 17]),
+      ('dn', [f'dn{n}' for n in range(24, 35)], [18, 19]),
+      ('mn', [f'mn{n}' for n in range(1, 51)], [20, 21, 22]), ('mn', [f'mn{n}' for n in range(51, 101)], [23, 24, 25]),
+      ('an', ['an1', 'an2'], [40]), ('an', ['an3'], [41]), ('an', ['an4'], [42, 43]), ('an', ['an5'], [44, 45]),
+      ('abhidhamma', ['ds'], [78, 79]), ('abhidhamma', ['vb'], [80, 81, 82]), ('abhidhamma', ['dt', 'pp'], [83])]
+KM_TITLE = re.compile(r'(sutt(a|am|o|anta|antam)|vagg(o|a)|kand(am|o|a)|khandhak(am|o|a)|nipat(o|a)|pannasak(am|o|a)?|'
+                      r'bhanavar(am|o)|uddan(am|a|agatha|agathayo)|vibhang(o|a)|niddes(o|a)|(?<!vi)matika|bhag(o|a)|'
+                      r'sikkhapad(am|a)|parajik(am|a)|sanghadises(o|a)|katha|kathavatthu|vatthu|pali|pakaran(am|a))$')
+
+
+def km_opens(line):
+    """a page that opens a sutta has its title on top, not a running head (mahānidānasuttaṃ dutiyaṃ)"""
+    ws = [norm(w) for w in line.split() if norm(w)]
+    title = r'(suttam|sutto|suttanto|suttantam|vaggo|kandam|khandhakam|nipato|pannasako)$'
+    return len(ws) > 1 and bool(ordinal(ws[-1]) and re.search(title, ws[-2]) or  # mahānidānasuttaṃ dutiyaṃ
+                                ordinal(ws[0]) and re.search(title, ws[-1]))  # dutiyaṃ sabbāsavasaṃvarasuttaṃ
+
+
+def km_line(s):
+    s = s.replace('\u17d4', '.').replace('\u0e2f', '.')  # Khmer and Thai full stop
+    s = re.sub(r'a?\u17b9', 'iṃ', s).replace('\u17ba', 'īṃ')  # tasmaឹ: the sign iṃ typed after the vowel a
+    s = re.sub(r'[\u1780-\u17ff]', '', s)  # a virama or vowel sign left in the transcription
+    s = s.replace('bv', 'bb')  # ព្វ typed "bv"
+    return s
+
+
+def km_stream(pages_json, vols):
+    """Khmer edition, typed (see KM): page number and running head dropped, a short line that is a title made a
+    heading, paragraph numbers [n] kept as para refs, the footnotes ((n) in the text, under <hr>: o. = PTS, ma. =
+    Burmese) as variant readings"""
+    pages = collections.defaultdict(list)
+    for v, p, t in json.load(open(pages_json, encoding='utf-8')):
+        pages[v].append((p, t))
+    st = Stream()
+    found = []  # the footnotes met, by their index in the text's markers
+    for v in vols:
+        buf = []
+
+        def flush():
+            text = ' '.join(buf)
+            buf.clear()
+            for part in re.split(r'(?=\[\d+(?:-\d+)?\])', text):
+                m = re.match(r'\s*\[(\d+(?:-\d+)?)\]\s*', part)
+                part = part[m.end():] if m else part
+                marks, out = [], ''
+                for x in re.split(r'(\x00\d+\x00)', part):
+                    if x.startswith('\x00'):
+                        if found[int(x.strip('\x00'))]:
+                            marks.append((len(out.rstrip()) - 1, 'note', found[int(x.strip('\x00'))]))
+                    else:
+                        out += x
+                out = ' '.join(out.split())
+                if not out:
+                    continue
+                marks = [(len(' '.join(out[:max(o, 0) + 1].split())) - 1, k, val) for o, k, val in marks]
+                st.body(out, marks + ([(0, 'para', m.group(1))] if m else []))
+        for p, t in sorted(pages[v]):
+            body, _, foot = t.partition('<hr>')
+            notes = {}
+            for f in foot.split('\n'):
+                m = re.match(r'\s*(\d+)\s*\[(.*)\]', f)
+                if m:
+                    notes[m.group(1)] = ' '.join(km_line(m.group(2)).split()).rstrip('.')
+            lines = [l.strip() for l in body.split('\n') if l.strip()]
+            if lines and lines[0].isdigit():
+                lines = lines[1:]
+            if lines and not lines[0].startswith('[') and len(lines[0].split()) <= 8 and not km_opens(lines[0]):
+                lines = lines[1:]  # running head (on a volume's first page, the book's title)
+            for l in lines:
+                l = km_line(l)
+                def mark(m):
+                    found.append(notes.get(m.group(1) or m.group(2).translate(str.maketrans('¹²³⁴⁵⁶⁷⁸⁹⁰', '1234567890')), ''))
+                    return f'\x00{len(found) - 1}\x00'
+                l = re.sub(r'\s*(?:\((\d+)\)|⁽([¹²³⁴⁵⁶⁷⁸⁹⁰]+)⁾)', mark, l)
+                l = re.sub(r'\s+([.?!,;:])', r'\1', l)
+                ws = [norm(w) for w in l.split() if norm(w)]
+                title = (not l.startswith('[') and 0 < len(ws) <= 6 and not re.search(r'[.?!]\W*$', l) and
+                         (KM_TITLE.search(ws[-1]) or (len(ws) > 1 and ordinal(ws[-1]) and KM_TITLE.search(ws[-2]))
+                          or 'namotassa' in ''.join(ws)))
+                if title and not colophon(l):
+                    flush()
+                    st.heading(re.sub(r'\x00\d+\x00', '', l), head_class(l))
+                else:
+                    buf.append(l)
+        flush()
+    return st
+
+
 # ---------------------------------------------------------------- Thai (Siam Rath 1927, E-Tipitaka palinew.sqlite)
 
 TH_CONS = {'ก': 'k', 'ข': 'kh', 'ค': 'g', 'ฆ': 'gh', 'ง': 'ṅ', 'จ': 'c', 'ฉ': 'ch', 'ช': 'j',
@@ -1660,6 +1756,113 @@ def danda_split(toks, body, assign):
     return moves
 
 
+def quote_ti_back(toks, body, assign):
+    """The closing `ti` of a quotation that PTS prints as a word of its own, put at the start of the next segment:
+    PTS an1.5 `… cittaṃ pariyādāya tiṭṭhati ti. 6.`, ms 1.2 `… tiṭṭhatī”ti.` and 1.3 `Pañcamaṁ.` got `ti`; sn34.50
+    1.8 `ti || || (51)`. When the first word of a segment is `ti`, its own ms text does not start with ti / iti, and
+    the ms text of the segment before (the same sutta) ends a quotation there (`…”ti`, or its last word is the
+    edition's word before with ti), the `ti` goes back to that one.
+    -> number of moves"""
+    msw = [[norm(w) for w in t.split() if norm(w)] for _, t in body]
+    first = {}
+    for i, a in enumerate(assign):
+        if toks[i].norm and a not in first:
+            first[a] = i
+    moves = 0
+    for si, i in first.items():
+        if toks[i].norm != 'ti' or not msw[si] or msw[si][0] in ('ti', 'iti'):
+            continue
+        sj = si - 1
+        while sj >= 0 and not msw[sj] and sutta_of(body[sj][0]) == sutta_of(body[si][0]):
+            sj -= 1
+        if sj < 0 or sutta_of(body[sj][0]) != sutta_of(body[si][0]) \
+                or not any(assign[x] == sj for x in range(max(0, i - 40), i)):
+            continue
+        last = body[sj][1].split()[-1] if body[sj][1].split() else ''
+        prev = next((toks[x].norm for x in range(i - 1, max(-1, i - 40), -1) if toks[x].norm), '')
+        if not (re.search(r'[”’"\']ti\W*$', last) or (prev and prev + 'ti' == msw[sj][-1])):
+            continue  # a quotation that ends there (an10.199-210 `sappatisso hoti …` is none)
+        assign[i] = sj
+        x = i + 1  # the danda after it goes with it (`ti || ||`); a number (`ti. 6.`) stays
+        while x < len(toks) and assign[x] == si and not toks[x].norm and re.fullmatch(r'[|.,;:]+', toks[x].text):
+            assign[x] = sj
+            x += 1
+        moves += 1
+    return moves
+
+
+NITTHIT = norm('niṭṭhita')[:-1]
+HEAD_KEY = re.compile(r'\.0(\.\d+)?$')  # an ms heading segment: dn16:1.4.0, ds2.3.2:108.0.1
+
+
+def tail_split(toks, body, assign):
+    """The words of an empty segment left at the end of the segment before, with no `||` to cut at (danda_split):
+    PTS snp4.12 4.3 `na tesaṃ koci parihīnapañño, diṭṭhi hi tesam pi tathā samattā`, ms 4.3 `Na tesaṁ koci
+    parihīnapañño,` and 4.4 `Diṭṭhī hi tesampi tathā samattā.` with 4.4 empty; PTS dn22:22.11 held 22.12 and 22.13.
+    When the next segment (or the next two) has ms text and no edition words, the end of this one that reads as
+    that ms text goes to it: letters compared, so `tesam pi` is `tesampi` (0.8 or more), cut at a word; the words
+    left must not read less like their own ms text. -> number of moves"""
+    msw = [[norm(w) for w in t.split() if norm(w)] for _, t in body]
+    lr = lambda a, b: difflib.SequenceMatcher(None, ''.join(a), ''.join(b), autojunk=False).ratio() if a or b else 1
+    got = collections.defaultdict(list)
+    for i, a in enumerate(assign):
+        got[a].append(i)
+    empty = lambda s: s < len(body) and msw[s] and not any(toks[i].norm for i in got.get(s, ()))
+    moves = 0
+    for si in sorted(got):
+        sj = si + 1
+        if not msw[si] or not empty(sj) or sutta_of(body[sj][0]) != sutta_of(body[si][0]):
+            continue
+        ix = got[si]
+        if got.get(sj) and min(got[sj]) < max(ix):
+            continue
+        words = [n for n, i in enumerate(ix) if toks[i].norm]
+        w = [toks[ix[n]].norm for n in words]
+        if len(w) > 80:  # the cut search is cubic; a block this long (Paṭṭhāna) is not a held tail
+            continue
+        depth, open_at = 0, []  # open_at[n]: word n stands inside [ ] (a BJT/PTS bracketed title), no cut before it
+        for n, i in enumerate(ix):
+            if toks[i].norm:
+                open_at.append(depth > 0 and not toks[i].text.startswith('['))
+            depth += toks[i].text.count('[') - toks[i].text.count(']')
+        ends = [n for n, x in enumerate(w) if x.startswith(NITTHIT)]  # '… kathā niṭṭhitā' closes the section before
+        head = HEAD_KEY.search(body[sj][0])
+        prev_heads = [msw[x] for x in range(si, -1, -1) if HEAD_KEY.search(body[x][0]) and msw[x]
+                      and sutta_of(body[x][0]) == sutta_of(body[si][0])][:12] if head else []
+        nxt = msw[sj + 1] if head and sj + 1 < len(body) else []
+        own = lr(w, msw[si])
+        two = empty(sj + 1) and sutta_of(body[sj + 1][0]) == sutta_of(body[si][0])
+        best = None
+        for c in range(1, len(w)):
+            if open_at[c] or lr(w[:c], msw[si]) < own:
+                continue
+            for e in range(c + 1, len(w) + 1):
+                if e < len(w) and open_at[e]:
+                    continue
+                if head and any(c <= n < e for n in ends):  # VRI kd9 7.14.32: the end-title is not the next heading
+                    continue
+                r = lr(w[c:e], msw[sj])
+                if r < 0.8:
+                    continue
+                if e < len(w) and not (two and lr(w[e:], msw[sj + 1]) >= 0.8):
+                    continue
+                if best is None or r > best[0]:
+                    best = (r, c, e)
+        # into a heading only its title: not the start of the text under it (Thai ds1.2 41.0 `sañañojaniyā`,
+        # BJT patthana2.1 465.0 `(sahajātavāropi`), not the end-label of a section before (BJT ds2.3.2 125.0
+        # `ganthagocchakaṃ`, BJT Yamaka `(anuloma okāsa)` closes 'Anulomaokāsa', not 'Anulomapuggalokāsa')
+        if best and head:  # checked on the best cut only: when it is refused, a worse cut is no title either
+            r, c, e = best
+            if nxt and lr(w[c:e], nxt[:e - c]) > r or any(lr(w[c:e], h) > r for h in prev_heads):
+                best = None
+        if best:
+            _, c, e = best
+            for n in range(words[c], len(ix)):
+                assign[ix[n]] = sj if e == len(w) or n < words[e] else sj + 1
+            moves += 1
+    return moves
+
+
 def gap_fragments(toks, body, assign):
     """The start of a sentence left before a passage the edition does not print. PTS dn22 has no appiya / piya
     passage (ms 18.27-18.32); the alignment put `Katamañ ca bhikkhave`, the opening of the next question, in 18.27
@@ -1736,6 +1939,8 @@ def place(chunk, ms_paths, ed, out_dir, label, report, write_books=None):
     rule_starts(chunk.toks, body, segs_all, assign)
     gap_fragments(chunk.toks, body, assign)
     danda_split(chunk.toks, body, assign)
+    tail_split(chunk.toks, body, assign)
+    quote_ti_back(chunk.toks, body, assign)
     blocks = collections.defaultdict(list)
     for i, t in enumerate(chunk.toks):
         if t.block:
@@ -2016,12 +2221,23 @@ def place(chunk, ms_paths, ed, out_dir, label, report, write_books=None):
                 text[k], text[nxt] = text[k] + [' '.join(ws[:cut])], [' '.join(ws[cut:])]
                 break
     if ed == 'pts':
-        # PTS prints no end lines (`Apaṇṇakajātakaṁ paṭhamaṁ.`, `Majjhimo paṇṇāsako.`): what fell on one belongs to a
+        # PTS prints few end lines (`Apaṇṇakajātakaṁ paṭhamaṁ.`, `Majjhimo paṇṇāsako.`): what fell on one belongs to a
         # neighbour, the start of the next segment's text or the end of the one before (ja163:3.1 `Yan nu`)
         for i, k in enumerate(allk):
             ws, mw = ' '.join(text[k]).split(), ms_words(k)
             end_line = colophon(ms_text.get(k, '')) or 1 < len(mw) <= 4 and ordinal(mw[-1]) and not head_key(k)
             if not ws or not end_line or set(map(norm, ws)) & set(mw) and len(ws) <= len(mw) + 1:
+                continue
+            # a verse line that ends in `samattā` is no end line: what fell on it is its own text when it reads as
+            # its ms text, letters compared (PTS snp4.12:4.4 `diṭṭhi hi tesam pi tathā samattā. 882.`, ms `Diṭṭhī hi
+            # tesampi tathā samattā.`: `tesam pi` and the verse number had made it longer than the ms line)
+            own = ''.join(w for w in map(norm, ws) if not w.isdigit())
+            if difflib.SequenceMatcher(None, own, ''.join(mw), autojunk=False).ratio() >= 0.8:
+                # its first word broken at a line end stays whole (PTS an1.60 `Accharā- saṅghāta-vaggo chaṭṭho`)
+                prv = next((x for x in reversed(allk[max(0, i - 3):i]) if text[x]), None)
+                pw = ' '.join(text[prv]).split() if prv else []
+                if pw and re.search(r'[^\W\d_]-$', pw[-1]) and ''.join(mw).startswith(norm(pw[-1]) + norm(ws[0])):
+                    text[prv], text[k] = ([' '.join(pw[:-1])] if pw[:-1] else []), [pw[-1] + ' ' + ' '.join(ws)]
                 continue
             nxt = next((x for x in allk[i + 1:i + 8] if ms_words(x) and not head_key(x)), None)
             prv = next((x for x in reversed(allk[max(0, i - 3):i]) if text[x]), None)
@@ -2145,8 +2361,28 @@ def put_heads(heads, slots, text, para, ms_text=None):
         text[nums[0]].append(para + '.')
 
 
+PTS_SCAN = None
+
+
+def pts_scan(path, d):
+    """PTS segments read from the printed edition where the GRETIL input lacks the text (pts-scan.json), written
+    over what the build placed there. First case: the input jumps from SN 12.66 para 20 into SN 12.68 para 4, so the
+    rest of SN 12.66 (with ahitāya dukkhāya at 13.10), SN 12.67 and the start of SN 12.68 were missing."""
+    global PTS_SCAN
+    if not path.endswith('_root-pli-pts.json') or not d:
+        return d
+    if PTS_SCAN is None:
+        f = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pts-scan.json')
+        PTS_SCAN = json.load(open(f, encoding='utf-8'))['segments'] if os.path.exists(f) else {}
+    for k in d:
+        if k in PTS_SCAN:
+            d[k] = PTS_SCAN[k]
+    return d
+
+
 def write_or_drop(path, d):
     """an empty file is not written, and one left from an earlier build is removed"""
+    d = pts_scan(path, d)
     if d:
         write(path, d)
     elif os.path.exists(path):
@@ -2154,6 +2390,7 @@ def write_or_drop(path, d):
 
 
 def write(path, d):
+    d = pts_scan(path, d)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, 'w', encoding='utf-8') as f:
         json.dump(d, f, ensure_ascii=False, indent=2)
@@ -2318,6 +2555,7 @@ def main():
     ap.add_argument('--eds', default='bjt,my,th', help='editions to build; mso = Mahāsaṅgīti as printed, for comparison')
     ap.add_argument('--mso', help='tipitaka2500.github.io/tipitaka (World Tipiṭaka 2005), for --eds mso')
     ap.add_argument('--pts', help='GRETIL 2_pali/1_tipit (PTS, Dhammakaya input), for --eds pts')
+    ap.add_argument('--km', help='pali_pages.json: [volume, page, text] of the typed Khmer volumes, for --eds km')
     ap.add_argument('--notes', help="folder for the editions' footnotes, which collate.py puts into variant/pli/ms")
     a = ap.parse_args()
     eds = set(a.eds.split(','))
@@ -2352,6 +2590,15 @@ def main():
             ms = [p for b in inside for p in ms_files(a.ms, coll, b)]
             label = inside[0] if len(inside) == 1 else f'{inside[0]}-{inside[-1]}'
             place(pts_stream([os.path.join(a.pts, f) for f in files]), ms, 'pts', a.out, label, report, books)
+            log(report)
+    if a.km and 'km' in eds:
+        for coll, inside, vols in km_groups():
+            books = asked.intersection(inside)
+            if not books:
+                continue
+            ms = [p for b in inside for p in ms_files(a.ms, coll, b)]
+            label = f'km{vols[0]}-{vols[-1]}:{inside[0]}-{inside[-1]}'
+            place(km_stream(a.km, vols), ms, 'km', a.out, label, report, books)
             log(report)
     if a.thai and 'th' in eds:
         # SC books joined by the Siam Rath volumes they share (ja spans two, Apadāna and Bv/Cp share one)

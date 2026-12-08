@@ -36,7 +36,8 @@ so each run builds on the last one and on what was merged. Push with `git push -
    ```
    ARGS="--bjt $SRC/tipitaka.lk/public/static/text --vri $SRC/tipitaka-xml/romn --ms $SRC/bilara-data/root/pli/ms/sutta
      --thai $SRC/palinew.sqlite --ref $SRC/bilara-data/reference/pli/ms/sutta --mso $SRC/raw/t2500/tipitaka
-     --pts $SRC/gretil/x/2_pali/1_tipit --mbu-pm $SRC/raw/mbu-pm --only dn,mn,sn,an,kn,vinaya,abhidhamma"
+     --pts $SRC/gretil/x/2_pali/1_tipit --mbu-pm $SRC/raw/mbu-pm --km $SRC/khmer/pali_pages.json
+     --only dn,mn,sn,an,kn,vinaya,abhidhamma"
    # A: the code before the rule (git stash or a copy of build_editions.py); B: with it; --eds one edition per process
    python3 dhammagift/root/build/build_editions.py $ARGS --eds pts --out $W/A --notes $SRC/notes   # A also makes notes
    python3 dhammagift/root/build/ab_apply.py $W/A $W/B dhammagift          # every change the rule makes
