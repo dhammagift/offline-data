@@ -2350,8 +2350,28 @@ def put_heads(heads, slots, text, para, ms_text=None):
         text[nums[0]].append(para + '.')
 
 
+PTS_SCAN = None
+
+
+def pts_scan(path, d):
+    """PTS segments read from the printed edition where the GRETIL input lacks the text (pts-scan.json), written
+    over what the build placed there. First case: the input jumps from SN 12.66 para 20 into SN 12.68 para 4, so the
+    rest of SN 12.66 (with ahitāya dukkhāya at 13.10), SN 12.67 and the start of SN 12.68 were missing."""
+    global PTS_SCAN
+    if not path.endswith('_root-pli-pts.json') or not d:
+        return d
+    if PTS_SCAN is None:
+        f = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pts-scan.json')
+        PTS_SCAN = json.load(open(f, encoding='utf-8'))['segments'] if os.path.exists(f) else {}
+    for k in d:
+        if k in PTS_SCAN:
+            d[k] = PTS_SCAN[k]
+    return d
+
+
 def write_or_drop(path, d):
     """an empty file is not written, and one left from an earlier build is removed"""
+    d = pts_scan(path, d)
     if d:
         write(path, d)
     elif os.path.exists(path):
@@ -2359,6 +2379,7 @@ def write_or_drop(path, d):
 
 
 def write(path, d):
+    d = pts_scan(path, d)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, 'w', encoding='utf-8') as f:
         json.dump(d, f, ensure_ascii=False, indent=2)

@@ -348,6 +348,14 @@ and Dhātukathā have no notes in GRETIL.
 python3 dhammagift/root/build/pts_notes.py 2_pali/1_tipit bilara-data/root/pli/ms/sutta dhammagift/root/pli/pts notes
 ```
 
+Where the GRETIL input has lost text, the PTS segments are read from the printed edition and kept in
+`pts-scan.json`; `build_editions.py` writes them over what it built (`pts_scan()`). The first case: the input jumps
+from SN 12.66 para 20 (`vaḍḍhessanti`) into SN 12.68 para 4 (`diṭṭhinijjhānakhantiyā`), so the rest of SN 12.66,
+all of SN 12.67 and the start of SN 12.68 were missing (138 segments). They are read by eye from SN II (Feer 1888)
+pp. 109-116, scan archive.org/details/in.ernet.dli.2015.281903 (PDF pp. 124-131); footnote marks are left out, the
+footnote at SN 12.66:13.10 (`B hitāya ukhāyāti`, the Burmese manuscript against `ahitāya dukkhāyāti`) is in the
+variants.
+
 ## Variant readings
 
 One file per ms file, at SC's place and in SC's form, which the dg.db build mixes with SC's own
