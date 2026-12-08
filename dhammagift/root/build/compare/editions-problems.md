@@ -81,3 +81,19 @@
 | ❗ не решено | три воззрения изложены почти одинаковыми формулами: блок второго стоит на месте первого | mn60:7.1-12.x |
 | ✅ исправлено | во вводе Dhammakaya выпал текст с SN 12.66 §20 до SN 12.68 §4: прочитан с печатного издания (Feer 1888, с. 109-116), 138 строк, pts-scan.json | sn12.66:10.1-14.7, sn12.67, sn12.68:1.1-2.3 |
 | ✅ исправлено | концовки, которые PTS печатает (Ападана `…apadānaṃ samattaṃ`, концы самъютт, Катхаваттху `… ti kathā`, Паривара `… niṭṭhitaṃ`), и строка стиха на `samattā` стоят в своих строках: 577 строк | snp4.12:4.4, tha-ap100:8.1, sn1.81:5.5, kv11.4:7.5 |
+
+## Расхождения по смыслу и порядку строф
+
+Не ошибки выравнивания: так напечатано. Текст оставлен как в издании; та же таблица на странице сравнения.
+
+| где | издание | читает | другие издания |
+|---|---|---|---|
+| sn12.66:13.10 | VRI, MS05, MS | hitāya sukhāya | BJT, SR, PTS ahitāya dukkhāya (PTS: так же бирманская рукопись B) |
+| an3.11:1.1, 1.4 | VRI, MS05, MS | bahujanadukkhāya | BJT, SR, PTS bahujanāsukhāya |
+| an9.13:3.1, 13.1 | BJT | sukhavedanīyaṁ дважды | sukhavedanīyaṁ … dukkhavedanīyaṁ |
+| mn44:29.2 | SR | rāgo | dukkhā vedanā |
+| sn21.4:5.4 | BJT, SR | sabbaganthappamocanaṁ | sabbadukkhappamocanaṁ (iti8:4.4: только SR) |
+| snp3.12:54.4 | BJT | idaṁ dukkhanti upanijjhāyitaṁ | idaṁ sukhanti |
+| an6.45:12.2 | SR | evaṁdukkhaṁ | evaṅkaṭukaṁ (kaṭuka/dukkha ещё mn14:17.5 SR, thi-ap6:3.1 PTS) |
+| an4.44:3.3 | SR | dukkhette vuttabījaṁva | sukhette pūtibījaṁva |
+| tha-ap376:4.1 и др. | SR (18), BJT (7) | строфа svāgataṃ vata me āsi перед kilesā jhāpitā | после (VRI как MS) |
