@@ -1,0 +1,48 @@
+name: Sync ru_other from SuttaCentral
+
+# ru_other keeps other translators' Russian translations pure, as SuttaCentral publishes them (SV, Narin-Evmenenko,
+# Khantibalo); the project's edited translations (ru/: ru-o, sv+edited+o) are never touched. Weekly, a few hours
+# before dg-node's "Build search database" (Sun 19:00 UTC), so the site gets the fresh pure text the same night.
+# What it does: dhammagift/translation/sync_ru_other.py. Owner 2026-12-09: «чистые это чистые».
+
+on:
+  schedule:
+    - cron: '37 15 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-ru-other
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: offline-data (translations only)
+        uses: actions/checkout@v5
+        with:
+          sparse-checkout: dhammagift/translation
+
+      - name: SuttaCentral Russian translations
+        uses: actions/checkout@v5
+        with:
+          repository: suttacentral/sc-data
+          path: _sc
+          sparse-checkout: sc_bilara_data/translation/ru
+
+      - name: Copy the pure translations into ru_other
+        run: python3 -I dhammagift/translation/sync_ru_other.py _sc/sc_bilara_data/translation/ru dhammagift/translation/ru_other | tee _sync.txt
+
+      - name: Commit
+        run: |
+          git add dhammagift/translation/ru_other
+          if git diff --cached --quiet; then echo "nothing new"; exit 0; fi
+          sc=$(git -C _sc rev-parse --short HEAD)
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -q -m "ru_other: pure translations from SuttaCentral sc-data $sc ($(tail -1 _sync.txt | sed 's/^# //'))" \
+            -m "$(grep -E '^(changed|added)' _sync.txt | head -200)"
+          for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep $((i * 5)); done
+          exit 1
