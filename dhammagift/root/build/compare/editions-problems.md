@@ -90,10 +90,27 @@
 |---|---|---|---|
 | sn12.66:13.10 | VRI, MS05, MS | hitāya sukhāya | BJT, SR, PTS ahitāya dukkhāya (PTS: так же бирманская рукопись B) |
 | an3.11:1.1, 1.4 | VRI, MS05, MS | bahujanadukkhāya | BJT, SR, PTS bahujanāsukhāya |
-| an9.13:3.1, 13.1 | BJT | sukhavedanīyaṁ дважды | sukhavedanīyaṁ … dukkhavedanīyaṁ |
 | mn44:29.2 | SR | rāgo | dukkhā vedanā |
 | sn21.4:5.4 | BJT, SR | sabbaganthappamocanaṁ | sabbadukkhappamocanaṁ (iti8:4.4: только SR) |
 | snp3.12:54.4 | BJT | idaṁ dukkhanti upanijjhāyitaṁ | idaṁ sukhanti |
 | an6.45:12.2 | SR | evaṁdukkhaṁ | evaṅkaṭukaṁ (kaṭuka/dukkha ещё mn14:17.5 SR, thi-ap6:3.1 PTS) |
 | an4.44:3.3 | SR | dukkhette vuttabījaṁva | sukhette pūtibījaṁva |
 | tha-ap376:4.1 и др. | SR (18), BJT (7) | строфа svāgataṃ vata me āsi перед kilesā jhāpitā | после (VRI как MS) |
+
+## Опечатки в слове dukkha
+
+Опечатка, которая даёт другое настоящее слово, меняет смысл строки. Текст оставлен как в издании; та же таблица на странице сравнения.
+
+| где | издание | напечатано | у остальных |
+|---|---|---|---|
+| mn36:9.5 | SR | dakkhā vedanā («умелое») | dukkhā vedanā |
+| ja524:12.3 | SR | dakkho | dukkho |
+| an9.13:3.1, 13.1 | BJT | sukhavedanīyaṁ вместо dukkhavedanīyaṁ | dukkhavedanīyaṁ |
+| thag16.2:6.4 | BJT | mukkhā | dukkhā |
+| thig2.9:2.1 | BJT | dikkhadhammehi | dukkhadhammehi |
+| thig16.1:63.1 | PTS | sukkhaṃ («сухое») | dukkhaṁ |
+| an4.49:1.4 | PTS | adukkhe … dukkhan ti (пара перевёрнута) | dukkhe … sukhanti |
+| sn35.29:1.6 | PTS | sukkhaṃ vā bukkhaṃ vā | sukhaṁ vā dukkhaṁ vā |
+| mn139:4.6 | PTS | anatthadukkhaṃ | anatthasaṁhitaṁ |
+
+Без смысла, но не другое слово: BJT dukekhana (ja536:55.2), dukakhahetu (thi-ap17:24.2); PTS dukkaṃ (mn101:3.5, sn20.9:4.10, tha-ap430:23.3), dukka- (sn56.39:1.2, sn56.42:3.3), dukkass' antakaro (tha-ap487:10.2), dukkhaṃ дважды (sn35.73:11.1).
