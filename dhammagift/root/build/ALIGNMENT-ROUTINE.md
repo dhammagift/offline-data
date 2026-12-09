@@ -80,3 +80,9 @@ so each run builds on the last one and on what was merged. Push with `git push -
 - If a run cannot finish (a source unreachable, the build failing), log what happened and stop; do not push half a
   rule.
 - One or two rules per run is enough; quality over count.
+
+## Nothing is dropped (owner, 2026-12-09)
+
+No line or word of an edition or of a translation is ever left out because it does not fit. A line the alignment
+cannot place goes next to its neighbour, verbatim, and is reported in the log. The build's rule (every word of the
+edition in exactly one segment, the build stops if not) is never weakened.
