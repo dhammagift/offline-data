@@ -1,10 +1,11 @@
 # Khmer edition (km): Buddhist Institute Tipiṭaka, Phnom Penh 1929-1969
 
 Every volume typed so far is built on the Mahāsaṅgīti lines by `build_editions.py --eds km` (reader `km_stream`,
-groups `km_groups`), like the other editions: the Vinaya (vols. 1-13), DN (14-19), MN 1-100 (20-25), AN 1-5 (40-45),
-Dhammasaṅgaṇī, Vibhaṅga, Dhātukathā, Puggalapaññatti (78-83), and Kathāvatthu part 1 (vol. 84, Mahāvagga, `kv1.1`-`1.10`;
-the rest of `kv` is not yet typed), 1387 files. Match with ms 0.90-0.97 by volume (vol. 84 `kv1.1`-`1.10`: 0.943,
-5114/5200 segments filled; BJT 0.92-0.97 on the same books); check_segments.py: 75 breaks, 324 words (0 breaks in
+groups `km_groups`, transliterator `km_translit.py`), like the other editions: the Vinaya (vols. 1-13), DN (14-19),
+MN 1-100 (20-25), AN 1-5 (40-45), Dhammasaṅgaṇī, Vibhaṅga, Dhātukathā, Puggalapaññatti (78-83), and Kathāvatthu
+part 1 (vol. 84, Mahāvagga, `kv1.1`-`1.10`; the rest of `kv` is not yet typed), 1399 files (plus 4 separate scan/OCR
+files below). Match with ms 0.90-0.97 by volume (vol. 84 `kv1.1`-`1.10`: 0.943, 5114/5200 segments filled, 23 489
+words in = 23 489 words out; BJT 0.92-0.97 on the same books); check_segments.py: 75 breaks, 324 words (0 breaks in
 vol. 84; BJT 60 and 302 on the same books).
 The other volumes (SN, MN 101-152, AN 6-11, KN, the rest of the Abhidhamma) are scans only: a text from them is read
 by eye where it is needed (SN 22.104, SN 56.11, MN 141 below); AN 6.63 is still an OCR draft.
