@@ -122,6 +122,30 @@ One file per `ms` file, same keys in the same order. A key the edition has no te
   edition Namo tassa printed in the next title line comes back with the title before it (Siam Rath Paṭṭhāna
   `anuloma dukattikapaṭṭhānaṃ namo tassa…`). A Namo tassa said in the text (`dn21:2.10.8`) is no opening.
 
+
+## Readers that lost text (found and fixed 2026-12-10)
+
+The build's own rule (every word of the edition in exactly one segment) only covers what a reader reads. An
+independent count of the raw sources (tags stripped, words counted per book, no code of this build) found four
+readers that left Pali out, and one that glued two words; all fixed, words of the raw text == words in our files:
+
+- PTS Jātaka: a verse run over a page break goes on in a `<span class="blue">` with no `Ja_` number; the reader took
+  numbered spans only. 119 verse halves, 1 098 words (ja131:1.3 `tasmā harāmi bhusaṃ aḍḍhamānaṃ,`).
+- PTS title rule: a short indented line was taken for a heading when its first or last word only began like a title
+  (`pucch-`, `vagg-`, `sutt-`), so verse lines went: `pucchāmi taṃ Bhagavā, brūhi me taṃ` (snp5.5:1.1),
+  `vaggesu na vaggasārī`, `suttā jāgaritaṃ seyyo` (iti47:3.3). Now only a title's own last word counts
+  (`…vaggo`, `…suttaṃ`, `…pucchā`, `…niddeso`) and the English `Chapter`/`Book` first word: 22 verse lines, 92 words.
+  End lines it used to drop (`Naḷavaggo paṭhamo`) are text now, as said above; with them SN 23.19-34, SN 48.29 and
+  AN 1 suttas that were empty in PTS get their text back (it had been run into the sutta before).
+- MSO: the reader took `<h3>` and `<p>` only; 50 `<h2>` headings (dn30, dn34, Dhammasaṅgaṇī), 81 words.
+- Thai Pātimokkha (Mahāmakuṭa): Pali words the OCR wrote with a Thai-only sign went out with the Thai
+  (`อธิกรณ์` adhikaraṇaṃ, `ปาจิตฺติย์`, `ในสิยมิสฺสกํ` kosiyamissakaṃ; `MBU_PM_TH_FIXES`), and a bracket with Pali only
+  (p. 70 `(เอวํ วเทยฺย)`) went out with the Thai responses: 9 words.
+- Siam Rath: a footnote mark between a space and a word took the space with it, so two words became one
+  (`mahārājā <๑>bhagavato` → `mahārājābhagavato`, kd1:4.4.4): 24 places split again.
+
+VRI, BJT and the Khmer volumes lost nothing. Breaks (check_segments, words): PTS 1 883 → 1 934 (the end lines kept),
+peyyāla 8 179 → 7 974; Thai and MSO unchanged.
 ## Alignment
 
 Words are compared without diacritics and punctuation. Anchors first: words that occur once in both texts and the
