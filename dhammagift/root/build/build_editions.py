@@ -646,7 +646,8 @@ def km_groups():
       ('dn', [f'dn{n}' for n in range(24, 35)], [18, 19]),
       ('mn', [f'mn{n}' for n in range(1, 51)], [20, 21, 22]), ('mn', [f'mn{n}' for n in range(51, 101)], [23, 24, 25]),
       ('an', ['an1', 'an2'], [40]), ('an', ['an3'], [41]), ('an', ['an4'], [42, 43]), ('an', ['an5'], [44, 45]),
-      ('abhidhamma', ['ds'], [78, 79]), ('abhidhamma', ['vb'], [80, 81, 82]), ('abhidhamma', ['dt', 'pp'], [83])]
+      ('abhidhamma', ['ds'], [78, 79]), ('abhidhamma', ['vb'], [80, 81, 82]), ('abhidhamma', ['dt', 'pp'], [83]),
+      ('abhidhamma', ['kv'], [84], 'kv1.')]
 KM_TITLE = re.compile(r'(sutt(a|am|o|anta|antam)|vagg(o|a)|kand(am|o|a)|khandhak(am|o|a)|nipat(o|a)|pannasak(am|o|a)?|'
                       r'bhanavar(am|o)|uddan(am|a|agatha|agathayo)|vibhang(o|a)|niddes(o|a)|(?<!vi)matika|bhag(o|a)|'
                       r'sikkhapad(am|a)|parajik(am|a)|sanghadises(o|a)|katha|kathavatthu|vatthu|pali|pakaran(am|a))$')
@@ -2592,11 +2593,11 @@ def main():
             place(pts_stream([os.path.join(a.pts, f) for f in files]), ms, 'pts', a.out, label, report, books)
             log(report)
     if a.km and 'km' in eds:
-        for coll, inside, vols in km_groups():
+        for coll, inside, vols, *pat in km_groups():
             books = asked.intersection(inside)
             if not books:
                 continue
-            ms = [p for b in inside for p in ms_files(a.ms, coll, b)]
+            ms = [p for b in inside for p in ms_files(a.ms, coll, pat[0] if pat else b)]
             label = f'km{vols[0]}-{vols[-1]}:{inside[0]}-{inside[-1]}'
             place(km_stream(a.km, vols), ms, 'km', a.out, label, report, books)
             log(report)
