@@ -2,6 +2,16 @@
 
 Ведёт ежедневная сессия (`root/build/ALIGNMENT-ROUTINE.md`). Новые записи сверху.
 
+## 2026-12-10 · Readers that lost Pali (independent raw count)
+
+- A count of every raw source without the build's readers: VRI, BJT, Khmer lose nothing. Four readers did:
+  PTS Jātaka verse halves after a page break (119, 1 098 words), PTS verse lines taken for titles (22, 92 words),
+  MSO `<h2>` headings (50, 81 words), Thai Pātimokkha OCR words (9). Thai: 24 words glued by a footnote mark split.
+- Fixed in build_editions.py; PTS, Thai, MSO rebuilt; only the changes of the fix applied over the repo files (19 files
+  with earlier hand-checked cuts merged by segment; every file's words == the fixed build). pts_notes, collate (371
+  variant files), viewer data and shifts redone; the Feer note at sn12.66:13.10 kept.
+- Breaks PTS 1 883 → 1 934 words (end lines now kept), peyyāla 8 179 → 7 974.
+
 ## 2026-12-09, регулярный проход (an → концовки PTS по всему канону)
 
 - [x] Разрывов всего 1103 → 1050 (слов 4141 → 4015); SN 76 → 50, KN 376 → 359.
