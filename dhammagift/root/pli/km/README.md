@@ -46,3 +46,7 @@ nirodho (nominative) in DN 22, MN 141, SN 56.11, AN 3.61 and Mv 1.6; MN 141 and 
 
 
 Punctuation is the edition's (. for the Khmer full stop).
+
+The title on a volume's first page (`vinayapiṭake mahāvaggassa paṭhamo bhāgo`, `abhidhammapiṭake kathāvatthu`) is
+kept as a heading: it used to be dropped with the running heads (fixed 2026-12-10, 38 volumes, every word of the
+pages in our files).

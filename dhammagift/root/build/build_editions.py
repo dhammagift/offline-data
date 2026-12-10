@@ -702,7 +702,7 @@ def km_stream(pages_json, vols):
                     continue
                 marks = [(len(' '.join(out[:max(o, 0) + 1].split())) - 1, k, val) for o, k, val in marks]
                 st.body(out, marks + ([(0, 'para', m.group(1))] if m else []))
-        for p, t in sorted(pages[v]):
+        for pi, (p, t) in enumerate(sorted(pages[v])):
             body, _, foot = t.partition('<hr>')
             notes = {}
             for f in foot.split('\n'):
@@ -713,7 +713,10 @@ def km_stream(pages_json, vols):
             if lines and lines[0].isdigit():
                 lines = lines[1:]
             if lines and not lines[0].startswith('[') and len(lines[0].split()) <= 8 and not km_opens(lines[0]):
-                lines = lines[1:]  # running head (on a volume's first page, the book's title)
+                if pi == 0:  # a volume's first page: not a running head but the book's title (abhidhammapiṭake), kept
+                    flush()
+                    st.heading(km_line(lines[0]).strip(), head_class(km_line(lines[0])))
+                lines = lines[1:]  # running head
             for l in lines:
                 l = km_line(l)
                 def mark(m):
