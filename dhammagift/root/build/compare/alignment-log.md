@@ -2,6 +2,14 @@
 
 Ведёт ежедневная сессия (`root/build/ALIGNMENT-ROUTINE.md`). Новые записи сверху.
 
+## 2026-12-11 · MSO DN 34: heading words (found by the release check)
+
+- The `<h2>` headings read since 2026-12-10 (`Dve dhammā` …) are the same words as the start of the paragraph
+  under them (`Dve dhammā bahukārā…`): the alignment put those two paragraph words on the heading line too
+  (dn34:1.3.0-2.3.0, 9 headings). Moved by hand to their .1 line; words unchanged.
+- Open: the build does it again on a rebuild. A heading whose words repeat at the start of the next paragraph
+  must keep only its own words (the cut in tail_split / place()).
+
 ## 2026-12-10 · Khmer (km): `km_translit.py` + том 84 (Kathāvatthu I, `kv1.1`–`1.10`)
 
 - Проверены онлайн-источники оцифрованного пали издания Buddhist Institute (Phnom Penh 1929–1969): единственный
