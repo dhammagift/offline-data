@@ -515,7 +515,7 @@ def t2500_stream(vol_dirs):
             t = open(path, encoding='utf-8').read()  # Hetugocchaka Hetuduka Pañhāvāra …); the print has each once
             t = t[t.find('<div class="container overflow-scroll">'):t.find('<div class="fixed_bottom')]
             t = re.sub(r'<nav.*?</nav>|<div class="m-4 p-4.*?</div>|<ul class="list-group.*?</ul>', '', t, flags=re.S)
-            ms_ = list(re.finditer(r'<(h3|p)([^>]*)>(.*?)</\1>', t, flags=re.S))
+            ms_ = list(re.finditer(r'<(h2|h3|p)([^>]*)>(.*?)</\1>', t, flags=re.S))  # h2: dn30, dn34, ds headings
             title = [' '.join(html.unescape(re.sub(r'<[^>]+>', ' ', m.group(3))).split()) if m.group(1) == 'h3' else None
                      for m in ms_]
             skip = set()
@@ -539,7 +539,7 @@ def t2500_stream(vol_dirs):
                     continue
                 for wrong, right in T2500_FIXES:
                     text = text.replace(wrong, right)
-                if tag == 'h3' or re.search(r'text-center h[13]', attr) and not colophon(text) or \
+                if tag in ('h2', 'h3') or re.search(r'text-center h[13]', attr) and not colophon(text) or \
                         re.fullmatch(r'Namo tassa .*buddhassa\.?', text):
                     st.heading(text, head_class(text))
                 else:
@@ -549,8 +549,9 @@ def t2500_stream(vol_dirs):
 
 # ---------------------------------------------------------------- PTS (GRETIL, Dhammakaya input)
 
-PTS_TITLE = re.compile(r'(vagg[a-z]*|sutt(a|o|am|anta|antam)|nipat[a-z]*|thero|theri|uddan[a-z]*|bhanavar[a-z]*|pucch[a-z]*|'
-                       r'niddes[a-z]*)$|^(chapter|book|division|similar)')
+PTS_TITLE = re.compile(r'(vagg(o|a|am|e|assa)|sutt(o|am|anta|antam)|nipat(o|a|am)|thero|theri|uddan(a|am)|'
+                       r'bhanavar(a|o|am)|puccha|niddes(o|a))$')  # a title's last word; pucchāmi, vaggasārī, suttā are text
+PTS_TITLE_EN = re.compile(r'^(chapter|book|division|similar)$')
 
 
 def pts_stream(files):
@@ -563,7 +564,8 @@ def pts_stream(files):
         t = t[t.find('[page '):]
         if os.path.basename(f).startswith('jatak'):
             # the Jātaka is printed with its commentary: only the verses, set apart and numbered (`Ja_I,1.1(=1).1:`)
-            for m in re.finditer(r'<span class="blue">\s*Ja_[^:]*:(.*?)</span>', t, flags=re.S):
+            # a verse run over a page break goes on in a span with no number (119 halves): read it too
+            for m in re.finditer(r'<span class="blue">\s*(?:Ja_[^:]*:)?(.*?)</span>', t, flags=re.S):
                 v = html.unescape(re.sub(r'<[^>]+>', ' ', re.sub(r'\|\|\s*Ja_[^|]*\|\|', ' ', m.group(1))))
                 v = ' '.join(re.sub(r"';", "'", re.sub(r'[{}%]', ' ', v)).split())
                 v = re.sub(r"(?<=[^\W\d_])['’]? (ti|'ti)(?=\W|$)", r'ti', v)  # `phalo ti` is ms `phalo”ti`
@@ -588,7 +590,8 @@ def pts_stream(files):
             letters = [c for c in text if c.isalpha()]
             caps = len(letters) > 1 and all(c.isupper() for c in letters)
             ws = [norm(w) for w in text.split() if norm(w)]
-            title = indent >= 16 and len(ws) <= 6 and ('[' in text or any(PTS_TITLE.search(w) for w in ws[-1:] + ws[:1]))
+            title = indent >= 16 and len(ws) <= 6 and ('[' in text or any(PTS_TITLE.search(w) for w in ws[-1:])
+                                                      or any(PTS_TITLE_EN.search(w) for w in ws[:1]))
             if not (bold or (caps and len(ws) <= 8) or title) or colophon(text):
                 st.body(text, [])
     return st
@@ -646,7 +649,8 @@ def km_groups():
       ('dn', [f'dn{n}' for n in range(24, 35)], [18, 19]),
       ('mn', [f'mn{n}' for n in range(1, 51)], [20, 21, 22]), ('mn', [f'mn{n}' for n in range(51, 101)], [23, 24, 25]),
       ('an', ['an1', 'an2'], [40]), ('an', ['an3'], [41]), ('an', ['an4'], [42, 43]), ('an', ['an5'], [44, 45]),
-      ('abhidhamma', ['ds'], [78, 79]), ('abhidhamma', ['vb'], [80, 81, 82]), ('abhidhamma', ['dt', 'pp'], [83])]
+      ('abhidhamma', ['ds'], [78, 79]), ('abhidhamma', ['vb'], [80, 81, 82]), ('abhidhamma', ['dt', 'pp'], [83]),
+      ('abhidhamma', ['kv'], [84], 'kv1.')]
 KM_TITLE = re.compile(r'(sutt(a|am|o|anta|antam)|vagg(o|a)|kand(am|o|a)|khandhak(am|o|a)|nipat(o|a)|pannasak(am|o|a)?|'
                       r'bhanavar(am|o)|uddan(am|a|agatha|agathayo)|vibhang(o|a)|niddes(o|a)|(?<!vi)matika|bhag(o|a)|'
                       r'sikkhapad(am|a)|parajik(am|a)|sanghadises(o|a)|katha|kathavatthu|vatthu|pali|pakaran(am|a))$')
@@ -698,7 +702,7 @@ def km_stream(pages_json, vols):
                     continue
                 marks = [(len(' '.join(out[:max(o, 0) + 1].split())) - 1, k, val) for o, k, val in marks]
                 st.body(out, marks + ([(0, 'para', m.group(1))] if m else []))
-        for p, t in sorted(pages[v]):
+        for pi, (p, t) in enumerate(sorted(pages[v])):
             body, _, foot = t.partition('<hr>')
             notes = {}
             for f in foot.split('\n'):
@@ -709,7 +713,10 @@ def km_stream(pages_json, vols):
             if lines and lines[0].isdigit():
                 lines = lines[1:]
             if lines and not lines[0].startswith('[') and len(lines[0].split()) <= 8 and not km_opens(lines[0]):
-                lines = lines[1:]  # running head (on a volume's first page, the book's title)
+                if pi == 0:  # a volume's first page: not a running head but the book's title (abhidhammapiṭake), kept
+                    flush()
+                    st.heading(km_line(lines[0]).strip(), head_class(km_line(lines[0])))
+                lines = lines[1:]  # running head
             for l in lines:
                 l = km_line(l)
                 def mark(m):
@@ -849,6 +856,8 @@ def th_stream(db, volume):
             for mm in re.finditer(r'\[(\d+(?:\s*-\s*\d+)?)\]\s*|\s*<([^>]*)>', line):
                 out.append(line[pos:mm.start()])
                 off = len(''.join(out))
+                if mm.group(2) is not None and mm.group(0)[:1].isspace() and line[mm.end():mm.end() + 1].strip():
+                    out.append(' ')  # keep the space the mark stood after
                 if mm.group(1):
                     lmk.append((off, 'para', mm.group(1).replace(' ', '')))
                 elif mm.group(2) in fn:
@@ -881,6 +890,9 @@ def th_stream(db, volume):
 # uposatha and season (no text); 19-109: the Pātimokkha; 110-113: chants after it (no text). Thai words (the
 # responses `(รับพร้อมกันว่า …)`, notes) are left out by the letters and signs Pali in Thai script has no use for.
 MBU_PM_PAGES = list(range(1, 6)) + list(range(19, 110))
+# Pali words the OCR wrote with a Thai-only sign (์ for ํ, ำ for ํ, ใน for โก): read before the Thai filter
+MBU_PM_TH_FIXES = [('อธิกรณ์', 'อธิกรณํ'), ('อวจนีย์', 'อวจนียํ'), ('นิสฺสคฺคิย์', 'นิสฺสคฺคิยํ'), ('ปาจิตฺติย์', 'ปาจิตฺติยํ'),
+                   ('ในสิยมิสฺสกํ', 'โกสิยมิสฺสกํ'), (' ตำ ', ' ตํ ')]
 TH_ONLY = re.compile('[ดบซฝฟศษฮะัำืแใไ'
                      '็-์]')
 
@@ -925,7 +937,12 @@ def mbu_pm_stream(src):
         for row in csv.DictReader(open(f, encoding='utf-8-sig')):
             t = row['Text'].replace('\x90', 'ญ').replace('\x80', 'ฐ')
             t = re.sub(r'<SUP>.*?</SUP>|<[^>]*>', ' ', t)
-            t = re.sub(r'\([^)]*\)?', ' ', t)  # the responses, in Thai
+            t = ' ' + t + ' '
+            for wrong, right in MBU_PM_TH_FIXES:
+                t = t.replace(wrong, right)
+            # the responses, in Thai; a bracket with Pali only (p70 `(เอวํ วเทยฺย)`) is text
+            t = re.sub(r'\([^)]*\)?', lambda b: ' ' if TH_ONLY.search(b.group(0)) or not re.search(r'[ก-ฮ]', b.group(0))
+                       else ' ' + b.group(0).strip('()') + ' ', t)
             t = ' '.join(w for w in t.split() if not TH_ONLY.search(w))
             line = ' '.join(th2ro(t).replace('"', '').split())
             for wrong, right in MBU_PM_FIXES:
@@ -2592,11 +2609,11 @@ def main():
             place(pts_stream([os.path.join(a.pts, f) for f in files]), ms, 'pts', a.out, label, report, books)
             log(report)
     if a.km and 'km' in eds:
-        for coll, inside, vols in km_groups():
+        for coll, inside, vols, *pat in km_groups():
             books = asked.intersection(inside)
             if not books:
                 continue
-            ms = [p for b in inside for p in ms_files(a.ms, coll, b)]
+            ms = [p for b in inside for p in ms_files(a.ms, coll, pat[0] if pat else b)]
             label = f'km{vols[0]}-{vols[-1]}:{inside[0]}-{inside[-1]}'
             place(km_stream(a.km, vols), ms, 'km', a.out, label, report, books)
             log(report)

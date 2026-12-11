@@ -55,6 +55,10 @@ so each run builds on the last one and on what was merged. Push with `git push -
    build, check the page. Before editing, bring `preview` up to `main` (`git merge origin/main`); if that merge conflicts, resolve
    it first (main is usually newer), check there is no `<<<<<<<` left, and only then edit and commit, never `commit -a`
    over a conflicted merge (2026-11-19: conflict markers went to preview that way). Keep `compare/editions-problems.md` and `viewer/data/editions.json` in step with it.
+   A difference of sense between the editions (SN 12.66:13.10 `hitāya sukhāya` / `ahitāya dukkhāya`) or a stanza printed
+   in another order (Apadāna `svāgataṃ vata me āsi` before `kilesā jhāpitā`) found on the way goes to the section
+   "Differences of sense and stanza order" of that page (owner 2026-12-09: write them into the documentation; the
+   compare page is ours to publish).
 10. Progress row in `compare/alignment-plan.md` (date, step, rule, segments changed, breaks in all). Log entry in `compare/alignment-log.md`: date, area, breaks before/after in the area, places read, types found,
    rules added (with counts), and what needs the owner (a typo of an edition to report, a case no rule should touch,
    a question). Short, in Russian, as a checklist.
@@ -76,3 +80,9 @@ so each run builds on the last one and on what was merged. Push with `git push -
 - If a run cannot finish (a source unreachable, the build failing), log what happened and stop; do not push half a
   rule.
 - One or two rules per run is enough; quality over count.
+
+## Nothing is dropped (owner, 2026-12-09)
+
+No line or word of an edition or of a translation is ever left out because it does not fit. A line the alignment
+cannot place goes next to its neighbour, verbatim, and is reported in the log. The build's rule (every word of the
+edition in exactly one segment, the build stops if not) is never weakened.

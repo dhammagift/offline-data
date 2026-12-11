@@ -2,6 +2,30 @@
 
 Ведёт ежедневная сессия (`root/build/ALIGNMENT-ROUTINE.md`). Новые записи сверху.
 
+## 2026-12-10 · Khmer (km): `km_translit.py` + том 84 (Kathāvatthu I, `kv1.1`–`1.10`)
+
+- Проверены онлайн-источники оцифрованного пали издания Buddhist Institute (Phnom Penh 1929–1969): единственный
+  открытый текстовый источник — `siliconwat/khmer-tipitaka-transcription` (CC0, снапшот 2026-11-19 / 2026-11-23),
+  38 томов с набранным `leaf == "pali"` (1–25, 40–45, 78–84; 13 921 стр.). Остальные 72 тома (26–39, 46–77, 85–110)
+  пока без палийских листьев (на `5000-years.org` — только сканы PDF; прочие кхмерские базы — перекодировка VRI).
+- Написан транслитератор `root/build/km_translit.py` (Khmer → IAST) и провалидирован двумя способами:
+  (a) 13 921 / 13 921 страниц (100%) побайтово совпадают с `sources/km_pali_pages.json.gz` (идентичный `sha256: 7d669c949da895e0...`);
+  (b) пересборка всех 38 томов дала 1 399 / 1 399 файлов побайтово идентичных `root/pli/km/` (4 файла со сканов/OCR не тронуты).
+- Том 84 (Kathāvatthu, часть 1 = Mahāvagga, `kv1.1`–`1.10`, 295 палийских страниц, коммит `dea639ee`):
+  слов на входе = слов на выходе **23 489 = 23 489** (за вычетом 295 номеров страниц, 445 слов в 295 колонтитулах,
+  122 слов в 24 блоках сносок под `<hr>` и знаков сносок); 5 114 / 5 200 сегментов заполнено (98.3%), совпадение с MS
+  **0.943**, `check_segments.py`: **0 breaks** (3 `repeat` / 6 слов).
+
+## 2026-12-10 · Readers that lost Pali (independent raw count)
+
+- A count of every raw source without the build's readers: VRI, BJT, Khmer lose nothing. Four readers did:
+  PTS Jātaka verse halves after a page break (119, 1 098 words), PTS verse lines taken for titles (22, 92 words),
+  MSO `<h2>` headings (50, 81 words), Thai Pātimokkha OCR words (9). Thai: 24 words glued by a footnote mark split.
+- Fixed in build_editions.py; PTS, Thai, MSO rebuilt; only the changes of the fix applied over the repo files (19 files
+  with earlier hand-checked cuts merged by segment; every file's words == the fixed build). pts_notes, collate (371
+  variant files), viewer data and shifts redone; the Feer note at sn12.66:13.10 kept.
+- Breaks PTS 1 883 → 1 934 words (end lines now kept), peyyāla 8 179 → 7 974.
+
 ## 2026-12-09, регулярный проход (an → концовки PTS по всему канону)
 
 - [x] Разрывов всего 1103 → 1050 (слов 4141 → 4015); SN 76 → 50, KN 376 → 359.
