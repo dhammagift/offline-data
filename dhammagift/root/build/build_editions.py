@@ -650,7 +650,67 @@ def km_groups():
       ('mn', [f'mn{n}' for n in range(1, 51)], [20, 21, 22]), ('mn', [f'mn{n}' for n in range(51, 101)], [23, 24, 25]),
       ('an', ['an1', 'an2'], [40]), ('an', ['an3'], [41]), ('an', ['an4'], [42, 43]), ('an', ['an5'], [44, 45]),
       ('abhidhamma', ['ds'], [78, 79]), ('abhidhamma', ['vb'], [80, 81, 82]), ('abhidhamma', ['dt', 'pp'], [83]),
-      ('abhidhamma', ['kv'], [84], 'kv1.')]
+      ('abhidhamma', ['kv'], [84, 85, 86]),
+    ] + km_yamaka()
+
+
+def km_yamaka():
+    """Yamaka vols. 87-90 (ya1-ya7: mūla … anusaya; citta, dhamma, indriya are not typed yet), cut at the
+    edition's own end lines (…vāraṃ niṭṭhitaṃ, …yamakaṃ niṭṭhitaṃ): the vāras repeat each other nearly word for word,
+    so without the cuts the text of one vāra settles in the next file. A volume given as (vol, after, until) is read
+    from the line after `after` (from its start if None) to the line `until` (to its end if None)."""
+    E = lambda w: rf'{w}\s*niṭṭhit'
+    g = []
+    def add(vols, pre):
+        g.append(('abhidhamma', ['ya'], vols, pre))
+    add([(87, None, E('mūlayamakaṃ'))], ['ya1.'])
+    for n, name, vol in ((2, 'khandha', 87), (3, 'āyatana', 87), (5, 'sacca', 88), (6, 'saṅkhāra', 88)):
+        prev = {2: E('mūlayamakaṃ'), 3: E('khandhayamakaṃ'), 5: E('dhātuyamakaṃ'), 6: E('saccayamakaṃ')}[n]
+        add([(vol, prev, E('uppādanirodhavāraṃ'))], [f'ya{n}.1.', f'ya{n}.2.'] if n != 6 else ['ya6.1.', 'ya6.2.'])
+        add([(vol, (prev, E('uppādanirodhavāraṃ')), E(f'{name}yamakaṃ'))], [f'ya{n}.3'])
+    add([(88, None, E('dhātuyamakaṃ'))], ['ya4.'])
+    add([(89, None, E('anusayavāraṃ'))], ['ya7.1', 'ya7.2.1'])
+    add([(89, E('anusayavāraṃ'), E('sānusayavāraṃ'))], ['ya7.2.2'])
+    add([(89, E('sānusayavāraṃ'), None)], ['ya7.2.3'])
+    add([(90, None, E('pariññāvāraṃ'))], ['ya7.2.4'])
+    add([(90, E('pariññāvāraṃ'), E('pahīnavāraṃ'))], ['ya7.2.5'])
+    add([(90, E('pahīnavāraṃ'), E('uppajjanavāraṃ'))], ['ya7.2.6'])
+    add([(90, E('uppajjanavāraṃ'), None)], ['ya7.2.7', 'ya7.2.8'])
+    return g
+
+
+def km_cut(seq, after, until):
+    """the pages of a volume from the line after `after` to the line `until` (both matched at a line's start);
+    `after` may be a tuple of lines met in that order"""
+    trail = r'(pavattivāro|paṇṇattivāro)\s*\.?$'  # the label closing a vāra, written after its end line
+    todo = [] if after is None else list(after) if isinstance(after, tuple) else [after]
+    on, out, tail, skip = not todo, [], False, False
+    for p, t in seq:
+        body, sep, foot = t.partition('<hr>')
+        keep, done, began = [], False, False
+        for l in body.split('\n'):
+            if not on:
+                if re.match(todo[0], l.strip()):
+                    todo.pop(0)
+                    on = began = skip = not todo
+                continue
+            if skip and (not l.strip() or re.match(trail, l.strip())):
+                continue
+            skip = False
+            if tail:
+                if not l.strip() or re.match(trail, l.strip()):
+                    keep.append(l)
+                    continue
+                done = True
+                break
+            keep.append(l)
+            if until and re.match(until, l.strip()):
+                tail = True
+        if any(x.strip() for x in keep):
+            out.append((p, '\n'.join(keep) + sep + foot, began))
+        if done:
+            break
+    return out
 KM_TITLE = re.compile(r'(sutt(a|am|o|anta|antam)|vagg(o|a)|kand(am|o|a)|khandhak(am|o|a)|nipat(o|a)|pannasak(am|o|a)?|'
                       r'bhanavar(am|o)|uddan(am|a|agatha|agathayo)|vibhang(o|a)|niddes(o|a)|(?<!vi)matika|bhag(o|a)|'
                       r'sikkhapad(am|a)|parajik(am|a)|sanghadises(o|a)|katha|kathavatthu|vatthu|pali|pakaran(am|a))$')
@@ -681,7 +741,10 @@ def km_stream(pages_json, vols):
         pages[v].append((p, t))
     st = Stream()
     found = []  # the footnotes met, by their index in the text's markers
-    for v in vols:
+    for spec in vols:
+        v, after, until = spec if isinstance(spec, tuple) else (spec, None, None)
+        seq = km_cut(sorted(pages[v]), after, until) if (after or until) else [(p, t, False) for p, t in sorted(pages[v])]
+        whole = after is None  # a volume read from its start: its first page's title is a heading
         buf = []
 
         def flush():
@@ -702,7 +765,7 @@ def km_stream(pages_json, vols):
                     continue
                 marks = [(len(' '.join(out[:max(o, 0) + 1].split())) - 1, k, val) for o, k, val in marks]
                 st.body(out, marks + ([(0, 'para', m.group(1))] if m else []))
-        for pi, (p, t) in enumerate(sorted(pages[v])):
+        for pi, (p, t, midpage) in enumerate(seq):
             body, _, foot = t.partition('<hr>')
             notes = {}
             for f in foot.split('\n'):
@@ -710,14 +773,16 @@ def km_stream(pages_json, vols):
                 if m:
                     notes[m.group(1)] = ' '.join(km_line(m.group(2)).split()).rstrip('.')
             lines = [l.strip() for l in body.split('\n') if l.strip()]
-            if lines and lines[0].isdigit():
+            if lines and lines[0].isdigit() and not midpage:
                 lines = lines[1:]
-            if lines and not lines[0].startswith('[') and len(lines[0].split()) <= 8 and not km_opens(lines[0]):
-                if pi == 0:  # a volume's first page: not a running head but the book's title (abhidhammapiṭake), kept
+            if not midpage and lines and not lines[0].startswith('[') and len(lines[0].split()) <= 8 and not km_opens(lines[0]):
+                if pi == 0 and whole:  # a volume's first page: not a running head but the book's title (abhidhammapiṭake), kept
                     flush()
                     st.heading(km_line(lines[0]).strip(), head_class(km_line(lines[0])))
                 lines = lines[1:]  # running head
+            first_raw = lines[0] if lines else None
             for l in lines:
+                is_first = l is first_raw
                 l = km_line(l)
                 def mark(m):
                     found.append(notes.get(m.group(1) or m.group(2).translate(str.maketrans('¹²³⁴⁵⁶⁷⁸⁹⁰', '1234567890')), ''))
@@ -728,6 +793,8 @@ def km_stream(pages_json, vols):
                 title = (not l.startswith('[') and 0 < len(ws) <= 6 and not re.search(r'[.?!]\W*$', l) and
                          (KM_TITLE.search(ws[-1]) or (len(ws) > 1 and ordinal(ws[-1]) and KM_TITLE.search(ws[-2]))
                           or 'namotassa' in ''.join(ws)))
+                if midpage and is_first and re.fullmatch(r'\w+vāro', l.strip()):
+                    title = True  # a vāra's opening label where a cut begins (pariññāvāro): its heading, not its text
                 if title and not colophon(l):
                     flush()
                     st.heading(re.sub(r'\x00\d+\x00', '', l), head_class(l))
@@ -2613,7 +2680,8 @@ def main():
             books = asked.intersection(inside)
             if not books:
                 continue
-            ms = [p for b in inside for p in ms_files(a.ms, coll, pat[0] if pat else b)]
+            pre = (pat[0] if isinstance(pat[0], list) else [pat[0]]) if pat else None
+            ms = [p for b in inside for x in (pre or [b]) for p in ms_files(a.ms, coll, x)]
             label = f'km{vols[0]}-{vols[-1]}:{inside[0]}-{inside[-1]}'
             place(km_stream(a.km, vols), ms, 'km', a.out, label, report, books)
             log(report)
