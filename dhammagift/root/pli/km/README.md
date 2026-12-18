@@ -2,11 +2,16 @@
 
 Every volume typed so far is built on the Mahāsaṅgīti lines by `build_editions.py --eds km` (reader `km_stream`,
 groups `km_groups`, transliterator `km_translit.py`), like the other editions: the Vinaya (vols. 1-13), DN (14-19),
-MN 1-100 (20-25), AN 1-5 (40-45), Dhammasaṅgaṇī, Vibhaṅga, Dhātukathā, Puggalapaññatti (78-83), and Kathāvatthu
-part 1 (vol. 84, Mahāvagga, `kv1.1`-`1.10`; the rest of `kv` is not yet typed), 1399 files (plus 4 separate scan/OCR
-files below). Match with ms 0.90-0.97 by volume (vol. 84 `kv1.1`-`1.10`: 0.943, 5114/5200 segments filled, 23 489
-words in = 23 489 words out; BJT 0.92-0.97 on the same books); check_segments.py: 75 breaks, 324 words (0 breaks in
-vol. 84; BJT 60 and 302 on the same books).
+MN 1-100 (20-25), AN 1-5 (40-45), Dhammasaṅgaṇī, Vibhaṅga, Dhātukathā, Puggalapaññatti (78-83), the whole
+Kathāvatthu (84-86) and the Yamaka's first seven books, mūla to anusaya (87-90, `ya1`-`ya7`; citta, dhamma, indriya are
+not typed yet), from the 2026-12-12 snapshot, 1668 files. Typed pages missing in that snapshot leave their segments
+empty: vol. 85 pp. 2-50 (`kv2.1`-`2.4`), vol. 87 p. 82 (in `ya2.2`). Match with ms 0.90-0.97 by volume; Kathāvatthu
+0.947 (17 926/19 619 segments filled); Yamaka 0.83-0.99 by part. The Yamaka's vāras repeat each other nearly word for
+word, so its volumes are cut at the edition's own end lines (…vāraṃ niṭṭhitaṃ, …yamakaṃ niṭṭhitaṃ; `km_yamaka`,
+`km_cut`) and each part is built on its own ms files: without the cuts the anusayavāra settled in the sānusayavāra file.
+Words in = words out for vols. 84-90: 174 400 = 174 400 (page numbers, 4 295 running-head words and the footnote blocks
+excluded). check_segments.py: kv 3 breaks / 6 words, ya 1 / 5; the other books unchanged, 75 breaks, 324 words (BJT 60
+and 302 on the same books).
 The other volumes (SN, MN 101-152, AN 6-11, KN, the rest of the Abhidhamma) are scans only: a text from them is read
 by eye where it is needed (SN 22.104, SN 56.11, MN 141 below); AN 6.63 is still an OCR draft.
 
