@@ -64,6 +64,9 @@ Source of the Pali, in Khmer script, transliterated to IAST (ṃ as printed):
   and the print's own line-end splits there (me so, abhi nandati), which those files do not take. Match with ms 0.931;
   check_segments.py: no break, 9 repeat/peyyāla rows. Words in = words out (pages 25 256, files 25 247 + 9 written
   together with "pe"/"ca").
+  The other suttas read by eye checked for the same spellings on the scan: SN 35.1, 35.4, 35.43 (No.035, pp. 6, 128)
+  and MN 141:28.2 (No.028, p. 424) print ariyassāvako, cakkhusmiṃpi (now so); the print's ma-p "maraṇampi, tampi,
+  idampi, yampicchaṃ" (SN 56.11, No.039, p. 482; MN 141, pp. 412-418) is as the files have it.
 
 ## The editors' footnotes (o. = the European, PTS, edition; ma. = the Burmese)
 
