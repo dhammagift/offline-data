@@ -25,18 +25,37 @@ def put(path, col):
         if new == '^':  # taken into the word before it (hyphenated across a line): checked below
             continue
         assert t[0] == r['word'] or col == 'reading' and t[0] == r.get('was', t[0]), (r, t)
-        if new.startswith('{') and new.endswith('}'):  # {fn} a footnote's word, {dup} a hyphen fragment the next word repeats, {head} a running head
-            why = {'{fn}': 'footnote', '{dup}': 'fragment', '{head}': 'head'}[new]
+        if new == '{fnline}':  # the whole line is a footnote's
+            ln = t[4]
+            for u in tok[r['page']]:
+                if u[4] == ln and u[0]:
+                    open(f'{run}/removed_read.tsv', 'a', encoding='utf-8').write(f"{r['page']}\t-\tfootnote\t{u[0]}\n")
+                    u[0] = ''
+                    n['footnote'] += 1
+            continue
+        if new.startswith('{') and new.endswith('}'):  # {fn} a footnote's word, {dup} a hyphen fragment the next word repeats, {head} a running head, {noise} a speck off the text block read as letters, {join} the rest of a word the line before begins (its letters are in that word now)
+            why = {'{fn}': 'footnote', '{dup}': 'fragment', '{head}': 'head', '{noise}': 'margin speck', '{join}': 'joined to the word before'}[new]
             open(f'{run}/removed_read.tsv', 'a', encoding='utf-8').write(f"{r['page']}\t{r['ti']}\t{why}\t{t[0]}\n")
             t[0] = ''
             n[why] += 1
             continue
         if new in ('', '?', '='):
             continue
+        if new.startswith('<<'):  # the rest of a word hyphenated at the line before: joined to that line's last token
+            q, qi = r['page'], int(r['ti']) - 1
+            if qi < 0:
+                q = PG[PG.index(q) - 1]; qi = len(tok[q]) - 1
+            while not tok[q][qi][0]:
+                qi -= 1
+            tok[q][qi][0] = new[2:]
+            t[0] = ''
+            n['joined_back'] += 1
+            continue
         if new.endswith(' +1'):  # the word goes on after the line's hyphen: the next token is its rest
             new = new[:-3]
             nx = next_tok(r['page'], int(r['ti']))
-            assert nx[0], (r, nx)
+            if not nx[0]:  # its rest already set apart (a fragment the first reading removed)
+                n["joined_done"] += 1
             nx[0] = ''
             n['joined'] += 1
         if new != t[0]:
@@ -44,7 +63,11 @@ def put(path, col):
             n[col] += 1
 put(f'{run}/fixed.tsv', 'new')
 put(f'{run}/readings.tsv', 'reading')
-for r in csv.DictReader(open(f'{run}/readings.tsv', encoding='utf-8'), delimiter='\t'):
+put(f'{run}/readings2.tsv', 'reading')  # the second reading, of what the first left "?" or disputed again
+put(f'{run}/readings3.tsv', 'reading')  # the third: the words the editions' lexicon does not know, read on the scan
+put(f'{run}/readings4.tsv', 'reading')  # a word the print hyphenates at a line end, left in two: joined where the other editions have it as one in that segment (splits.py)
+import itertools, os as _os
+for r in itertools.chain(*(csv.DictReader(open(f, encoding='utf-8'), delimiter='\t') for f in (f'{run}/readings.tsv', f'{run}/readings2.tsv', f'{run}/readings3.tsv', f'{run}/readings4.tsv') if _os.path.exists(f))):
     if r['reading'].strip() == '^':
         assert tok[r['page']][int(r['ti'])][0] == '', r  # emptied by the word before it
 vol = json.load(open(f'{run}/pages.json', encoding='utf-8'))[0][0]
@@ -68,3 +91,5 @@ for p in sorted(tok, key=int):
         pages.append([vol, int(p), f'{p}\n{top or "x"}\n' + body])  # x: a running head for km_stream to drop (a real one with an ordinal reads to it as a title)
 json.dump(pages, open(out, 'w', encoding='utf-8'), ensure_ascii=False)
 print(dict(n))
+if len(sys.argv) > 3:  # the tokens as they stand after the decisions, for a further check
+    json.dump(tok, open(sys.argv[3], 'w', encoding='utf-8'), ensure_ascii=False)
