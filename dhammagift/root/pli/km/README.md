@@ -36,7 +36,7 @@ Source of the Pali, in Khmer script, transliterated to IAST (ṃ as printed):
   is `build/sources/km_ocr/046/an6.63_pages_read.json`; placed on ms with `km_stream` (1 084 words in = 1 084 out; the
   two footnotes, "aññattha potthakesu byādhipi dukkhoti na dissati" and "ma. so na", are left out). Where it differs
   from ms it is the print: ariyassāvako, phassanirodhā, yantaṃ, -gāminīpaṭipadā as one word, "yato ca kho",
-  "byādhipi dukkho" (as Siam Rath), vedayamāno, -gamaniyā, vohāravepakkāhaṃ, evaṃ saññā pajānāti.
+  vedayamāno, -gamaniyā, vohāravepakkāhaṃ, evaṃ saññā pajānāti.
 - OCR of the scans checked word by word, 2026-12-22: vol. 33 (Bedok No.033), SN 22.1-22.102, 96 files (the six suttas
   read by eye above are kept as they are). `build/km_ocr/`: each Pāli page cut into lines (`ocr_lines.py`, 400 dpi),
   read by three models (khm-pali-cc0, -b5, khm-pali; `vote2.py`); a word is taken from cc0 unless it is in no printed
