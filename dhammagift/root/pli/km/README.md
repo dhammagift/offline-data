@@ -13,7 +13,7 @@ Words in = words out for vols. 84-90: 174 400 = 174 400 (page numbers, 4 295 run
 excluded). check_segments.py: kv 3 breaks / 6 words, ya 1 / 5; the other books unchanged, 75 breaks, 324 words (BJT 60
 and 302 on the same books).
 The other volumes (SN, MN 101-152, AN 6-11, KN, the rest of the Abhidhamma) are scans only: a text from them is read
-by eye where it is needed (SN 22.104, SN 56.11, MN 141 below); AN 6.63 is still an OCR draft.
+by eye where it is needed (SN 22.104, SN 56.11, MN 141, AN 6.63 below).
 
 The reader: page numbers and running heads dropped (a page that opens a sutta has its title on top instead, kept as
 the heading); the Khmer and Thai full stops (។, ฯ) are "."; the sign ឹ typed after a ("tasmaឹ") is iṃ; "bv" (for ព្វ)
@@ -31,8 +31,12 @@ Source of the Pali, in Khmer script, transliterated to IAST (ṃ as printed):
   (No.035, pp. 4-14, paras 1-5), SN 35.19, 35.20 (No.035, pp. 58-60, paras 19-20), SN 35.43-51 (No.035, pp. 128-130,
   paras 46-54; the next para 55 is SN 35.52); PDF page = the Pali (left) page of the scan. DN 22 (typed) was checked against the scan (vol. 17, pp. 570-582) at the
   first truth and its analysis;
-- OCR of the scans (tesseract with siliconwat/khmer-pali-ocr), not yet read by eye: AN 6.63 (vol. 46). OCR text has
-  misread letters and is a first draft: a reading from it is to be checked on the scan before it is quoted.
+- AN 6.63 (Bedok No.046, PDF pp. 524-554, para 63): read from the scan by eye line by line on 2026-12-22, in place of
+  the OCR draft that stood here (it had misread letters, lost words and a footnote in the text). The page text as read
+  is `build/sources/km_ocr/046/an6.63_pages_read.json`; placed on ms with `km_stream` (1 084 words in = 1 084 out; the
+  two footnotes, "aññattha potthakesu byādhipi dukkhoti na dissati" and "ma. so na", are left out). Where it differs
+  from ms it is the print: ariyassāvako, phassanirodhā, yantaṃ, -gāminīpaṭipadā as one word, "yato ca kho",
+  "byādhipi dukkho" (as Siam Rath), vedayamāno, -gamaniyā, vohāravepakkāhaṃ, evaṃ saññā pajānāti.
 - OCR of the scans checked word by word, 2026-12-22: vol. 33 (Bedok No.033), SN 22.1-22.102, 96 files (the six suttas
   read by eye above are kept as they are). `build/km_ocr/`: each Pāli page cut into lines (`ocr_lines.py`, 400 dpi),
   read by three models (khm-pali-cc0, -b5, khm-pali; `vote2.py`); a word is taken from cc0 unless it is in no printed
