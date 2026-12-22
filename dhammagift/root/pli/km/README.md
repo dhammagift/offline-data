@@ -74,9 +74,10 @@ Source of the Pali, in Khmer script, transliterated to IAST (ṃ as printed):
   had "attāti"; p. 318). Against them (710 words) 96.6% agree; the rest are the hand reading's "pe" and punctuation
   and the print's own line-end splits there (me so, abhi nandati), which those files do not take. Match with ms 0.931;
   check_segments.py: no break, 9 repeat/peyyāla rows.
-  Last pass, the same day: the 34 words still unknown to every edition looked at again on the whole scan line; 7 were
-  OCR errors and are corrected (avātātapappahatāni, ekadvīhikāya, asekkhañāṇaṃ, palujjeyyuṃ; three "…nirodhaṃ
-  gāminīpaṭipadaṃ" that the print has as one word across a line end), the 14 left are the print's (abhivacanaṃ,
+  Last pass, the same day: the 22 places (34 words) still unknown to every edition looked at again on the whole scan
+  line; 7 were OCR errors and are corrected (avātātapappahatāni, ekadvīhikāya, asekkhañāṇaṃ, palujjeyyuṃ; three "…nirodhaṃ
+  gāminīpaṭipadaṃ" that the print has as one word across a line end), one was a stop glued to "ca" (paṭhavī.ca), one a
+  segment boundary, the 14 places left are the print's (abhivacanaṃ,
   anaggahito, aniccatāhaṃ, avītavattā, kevalakappa, rūpadhātuyo, sammadevāgārasmā, seyyāhamasmīti, vinibbhujjento,
   vipariṇāmanti, samādhippaṭisallānaṃ, khajjanitherassāyaṃ). The OCR's readings of the full stop "។" as "]", "[",
   ".." or "…" made a stop again (`punct.py`, `punct.tsv`, 108 places). A random check of four whole pages (pp. 128,
