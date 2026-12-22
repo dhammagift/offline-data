@@ -1,5 +1,12 @@
 # Khmer edition (km): Buddhist Institute Tipiṭaka, Phnom Penh 1929-1969
 
+**Keep in mind: km is a test edition here, and it is not complete.** Only the typed volumes listed below and a few
+texts read from the scans are in it; most of SN, MN 101-152, AN 6-11, the Khuddaka Nikāya and part of the
+Abhidhamma are not. A segment with no km text means that the volume is not here yet, not that the Khmer edition
+lacks the passage. The texts taken from the scans (vol. 33, SN 22.1-102, and the suttas read by eye) were checked
+against the scan by one reader, not by two; before a Khmer reading is quoted in print, look at the scan
+(5000-years.org, Bedok volumes).
+
 Every volume typed so far is built on the Mahāsaṅgīti lines by `build_editions.py --eds km` (reader `km_stream`,
 groups `km_groups`, transliterator `km_translit.py`), like the other editions: the Vinaya (vols. 1-13), DN (14-19),
 MN 1-100 (20-25), AN 1-5 (40-45), Dhammasaṅgaṇī, Vibhaṅga, Dhātukathā, Puggalapaññatti (78-83), the whole
@@ -66,8 +73,17 @@ Source of the Pali, in Khmer script, transliterated to IAST (ṃ as printed):
   atītānāgatappaccuppannaṃ, na yidaṃ (as in all 26 places of the volume), and SN 22.59:6.17 "attā" (the hand reading
   had "attāti"; p. 318). Against them (710 words) 96.6% agree; the rest are the hand reading's "pe" and punctuation
   and the print's own line-end splits there (me so, abhi nandati), which those files do not take. Match with ms 0.931;
-  check_segments.py: no break, 9 repeat/peyyāla rows. Words in = words out (pages 25 256, files 25 247 + 9 written
-  together with "pe"/"ca").
+  check_segments.py: no break, 9 repeat/peyyāla rows.
+  Last pass, the same day: the 34 words still unknown to every edition looked at again on the whole scan line; 7 were
+  OCR errors and are corrected (avātātapappahatāni, ekadvīhikāya, asekkhañāṇaṃ, palujjeyyuṃ; three "…nirodhaṃ
+  gāminīpaṭipadaṃ" that the print has as one word across a line end), the 14 left are the print's (abhivacanaṃ,
+  anaggahito, aniccatāhaṃ, avītavattā, kevalakappa, rūpadhātuyo, sammadevāgārasmā, seyyāhamasmīti, vinibbhujjento,
+  vipariṇāmanti, samādhippaṭisallānaṃ, khajjanitherassāyaṃ). The OCR's readings of the full stop "។" as "]", "[",
+  ".." or "…" made a stop again (`punct.py`, `punct.tsv`, 108 places). A random check of four whole pages (pp. 128,
+  334, 522, 532; about 350 words) against the scan found no wrong word. The differences from ms (`classify.py`):
+  1 418 words spelling or writing together (ariyassāvako, saṅkhittena, sārīputto, athakho), 430 the print's "pe",
+  about 1 970 another word or words the print has (visaññuttā, vītarāgassa, mantānīputto) or lacks, 14 the words
+  above. Match with ms 0.932; words in = words out (pages 25 252, files 25 252 + the volume's 3 title words).
   The other suttas read by eye checked for the same spellings on the scan: SN 35.1, 35.4, 35.43 (No.035, pp. 6, 128)
   and MN 141:28.2 (No.028, p. 424) print ariyassāvako, cakkhusmiṃpi (now so); the print's ma-p "maraṇampi, tampi,
   idampi, yampicchaṃ" (SN 56.11, No.039, p. 482; MN 141, pp. 412-418) is as the files have it.
