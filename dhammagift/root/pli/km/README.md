@@ -33,6 +33,19 @@ Source of the Pali, in Khmer script, transliterated to IAST (ṃ as printed):
   first truth and its analysis;
 - OCR of the scans (tesseract with siliconwat/khmer-pali-ocr), not yet read by eye: AN 6.63 (vol. 46). OCR text has
   misread letters and is a first draft: a reading from it is to be checked on the scan before it is quoted.
+- OCR of the scans checked word by word, 2026-12-22: vol. 33 (Bedok No.033), SN 22.1-22.102, 96 files (the six suttas
+  read by eye above are kept as they are). `build/km_ocr/`: each Pāli page cut into lines (`ocr_lines.py`, 400 dpi),
+  read by three models (khm-pali-cc0, -b5, khm-pali; `vote2.py`); a word is taken from cc0 unless it is in no printed
+  edition and another model's word is; hyphenated line ends joined, running heads and footnotes set apart
+  (`removed.tsv`). Placed on ms (`build.py`, `km_stream`), each word is checked against the six editions' words of its
+  segment and the next ones (`decide.py`); 174 taken from another model, the 1 671 disputed (6.8%) read on the scan by
+  eye (`sheet2.py`, `sheet_readings.tsv`: 752 corrected, 303 hyphenations joined, 164 footnote words set apart, the
+  rest as printed or not legible, "?", left as the OCR has them). Sources and records in `build/sources/km_ocr/033/`.
+  Against the six suttas read by eye (710 words) 95.8% agree; most of the rest is the hand reading writing the
+  Mahāsaṅgīti spelling where the print has its own (ariyassāvako, rūpasmiṃpi, atītānāgatappaccuppannaṃ, na yidaṃ),
+  about 1% are OCR errors left (a lost a- before a hyphen: nattā). Match with ms 0.915; check_segments.py: no break,
+  20 repeat/peyyāla rows. Words in = words out (pages 25 393, files 25 381 + 12 words written together with "pe"/"ca").
+  The volume's last pages (contents, errata) are not taken.
 
 ## The editors' footnotes (o. = the European, PTS, edition; ma. = the Burmese)
 
