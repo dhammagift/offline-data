@@ -41,11 +41,29 @@ Source of the Pali, in Khmer script, transliterated to IAST (ṃ as printed):
   segment and the next ones (`decide.py`); 174 taken from another model, the 1 671 disputed (6.8%) read on the scan by
   eye (`sheet2.py`, `sheet_readings.tsv`: 752 corrected, 303 hyphenations joined, 164 footnote words set apart, the
   rest as printed or not legible, "?", left as the OCR has them). Sources and records in `build/sources/km_ocr/033/`.
-  Against the six suttas read by eye (710 words) 95.8% agree; most of the rest is the hand reading writing the
-  Mahāsaṅgīti spelling where the print has its own (ariyassāvako, rūpasmiṃpi, atītānāgatappaccuppannaṃ, na yidaṃ),
-  about 1% are OCR errors left (a lost a- before a hyphen: nattā). Match with ms 0.915; check_segments.py: no break,
-  20 repeat/peyyāla rows. Words in = words out (pages 25 393, files 25 381 + 12 words written together with "pe"/"ca").
   The volume's last pages (contents, errata) are not taken.
+  Polished on 2026-12-22, the same day, so that no line differs from the print:
+  - second reading (`sheet3.py`: the whole scan line with the lines above and below; `merge2.py`, `readings2.tsv`,
+    `sheet2_*.tsv`): the 316 words the first left "?" or still disputed; the 9 still not legible were read on a larger
+    crop (5) or were specks and footnote ends (4, set apart);
+  - lines the OCR lost: on 7 pages a faded or close-set line came out as one or two letters (pp. 550, 570, 638, 656,
+    666, 684 two lines, 686 four lines); the lines are written in from the scan (`readings.tsv`, `readings2.tsv`);
+    `gap.py` lists the segments where km has far fewer words than the other editions: what is left is the print's own
+    "pe";
+  - footnote lines with some words left in the text (numbers, PTS readings: 32 lines, 53 words) set apart; specks off
+    the text block read as letters (12) set apart (`{noise}` in the records);
+  - the paragraph numbers the OCR glued to a word or broke ("hoti714]", "[4" "3]", "[739]"): `fixnum.py` by the run of
+    the numbers, 62 by eye (`fixnum_by_eye.tsv`); now [1]-[273] run without a gap;
+  - third reading (`readings3.tsv`, `sheet3_*.tsv`): the 99 words no edition of SN and MN has (normalised for the
+    print's doubled consonants): 63 corrected, the rest as printed (attanīyaṃ, aniccatāhaṃ, gāminīpaṭipadaṃ);
+  - words the print hyphenates at a line end left in two (abhi nandati, ariya ssāvako): joined where the other
+    editions have the word whole in that segment (`splits.py`, `readings4.tsv`, 82).
+  The six suttas read by eye now have the print's spelling too: ariyassāvako, rūpasmiṃpi, viññāṇasmiṃpi,
+  atītānāgatappaccuppannaṃ, na yidaṃ (as in all 26 places of the volume), and SN 22.59:6.17 "attā" (the hand reading
+  had "attāti"; p. 318). Against them (710 words) 96.6% agree; the rest are the hand reading's "pe" and punctuation
+  and the print's own line-end splits there (me so, abhi nandati), which those files do not take. Match with ms 0.931;
+  check_segments.py: no break, 9 repeat/peyyāla rows. Words in = words out (pages 25 256, files 25 247 + 9 written
+  together with "pe"/"ca").
 
 ## The editors' footnotes (o. = the European, PTS, edition; ma. = the Burmese)
 
