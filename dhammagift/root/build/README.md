@@ -216,6 +216,15 @@ label that closes a section before, which BJT prints after a section (Yamaka `(a
 not the next 'Anulomapuggalokāsa'; ds2.3.2 `ganthagocchakaṃ`); checked on the best cut only. 716 empty segments
 filled (1651 with their references): BJT 358, Siam Rath 284, PTS 68, VRI 6.
 
+Words that PTS prints with a dash and no space between them (`GLUED`, 2026-12-23): `āmantesi:-Tasmātiha` (mn123:2.18),
+`āmantesi:--Bhikkhavo` (an4.1:1.3), `paṭisañcikkhati--kāyaduccaritassa` (an4.121:6.2), and a word after `?` or `!`
+(`vā?kathaṃ`, mn84:5.44), were one token, so the second word could not go to its own ms line and both made a
+variant that is none (`vadāmiye pi`, `etad ahosiassutavā`). They are two tokens now. Not inside a word (one hyphen is a
+compound), not the abbreviation mark `--pe--`, not BJT `vā?ti`. 537 segments of PTS in 86 suttas and 4 of BJT
+(cnd19, cnd23); every change raised or kept the fit to ms, none lowered it; breaks 1 125 → 1 091 (AN 90 → 61, MN 52 →
+48, DN 56 → 55), no new one; 52 variant files lost a false PTS variant. Tried and left out: joining PTS's separate
+`ti` to its word (`bodhāyā ti`) would fix 12 breaks but rewrite 43 000 segments of PTS's text.
+
 `viewer/find_shifts.py` (from the f3 session) lists segments that still carry words of a neighbouring ms segment:
 168 before these rules, 51 after; with one-word shifts counted (f3 session) 167, then 57 in the nikāyas; after a
 review of those by eye 29 in the nikāyas (100 with KN); after a review of KN 27 + 53 = 80; with Vinaya Vibhaṅga 83, 2 of them Vinaya; with the whole Vinaya 106: the 18 in Khandhaka and Parivāra are all in

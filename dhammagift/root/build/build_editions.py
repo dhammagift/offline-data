@@ -128,6 +128,12 @@ GLUED = re.compile(r"(?:(?<=[,:;])(?=[‘“’'\"]?[^\W\d_]))"
                    r"|(?:(?<=[^\s(\[])(?=[\[(][^\W\d_]))"  # "attanā-(sabhiyāti", VRI "patthiyo’’.[iti"
                    r"|(?:(?<=[.?!])(?=[‘“]+[^\W\d_]))"  # VRI "nāgaseno’’ti?‘‘Na", "jānāhī’’ti.‘‘Suṭṭhu"
                    r"|(?:(?<=[–—])(?=[‘“’'\"]?[^\W\d_]))"  # BJT "gotama,–na"
+                   # PTS dashes after a stop or between words: mn123:2.18 "āmantesi:-Tasmātiha", an4.1:1.3
+                   # "āmantesi:--Bhikkhavo", an4.121:6.2 "paṭisañcikkhati--kāyaduccaritassa" (one hyphen inside a
+                   # word stays: a compound); and a ? or ! with a word after it, mn84:5.44 "vā?kathaṃ"
+                   r"|(?:(?<=[^\W\d_]--)(?=[‘“’'\"]?[^\W\d_]))|(?:(?<=[:;?!]-)(?=[‘“’'\"]?[^\W\d_]))"
+                   r"|(?:(?<=[:;?!]--)(?=[‘“’'\"]?[^\W\d_]))"  # not the abbreviation mark "--pe--"
+                   r"|(?:(?<=[^\W\d_][?!])(?=[‘“’'\"]?[^\W\d_])(?![‘“’'\"]?n?ti\b))"  # not BJT "vā?ti"
                    r"|(?:(?<=[^\W\d_])(?=-\d+$))"  # VRI Pātimokkha "Pubbakaraṇaṃ-4" (number of items)
                    r"|(?:(?<=[^\s…])(?=…(?:pe|la|pa)…))|(?:(?<=…(?:pe|la|pa)…)(?=[^\s…]))"  # VRI "nissajjitabbaṃ…pe…"
                    r"|(?:(?<=[^\W\d_])(?=[‘“][^\W\d_]))"
