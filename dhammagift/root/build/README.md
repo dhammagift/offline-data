@@ -225,6 +225,12 @@ compound), not the abbreviation mark `--pe--`, not BJT `vā?ti`. 537 segments of
 48, DN 56 → 55), no new one; 52 variant files lost a false PTS variant. Tried and left out: joining PTS's separate
 `ti` to its word (`bodhāyā ti`) would fix 12 breaks but rewrite 43 000 segments of PTS's text.
 
+PTS prints a vagga's end line right after the text, on one line with it (`end_title_split`, 2026-12-24): sn22.92:2.6
+`… suvimuttan ti || || Theravaggo catuttho`, an2.31:1.13 `… paññāvimuttī ti. Bālavaggo tatiyo.`. When the next ms
+segments within three are a short end line (`Theravaggo catuttho.`, a word ending in vaggo, saṁyuttaṁ, paṇṇāsako,
+nipāto, or starting samatt-/niṭṭhit-) and are empty, the end line and what follows it move there. 295 segments of PTS in
+82 suttas, none fitting ms worse; breaks 1 091 → 1 053, no new one.
+
 `viewer/find_shifts.py` (from the f3 session) lists segments that still carry words of a neighbouring ms segment:
 168 before these rules, 51 after; with one-word shifts counted (f3 session) 167, then 57 in the nikāyas; after a
 review of those by eye 29 in the nikāyas (100 with KN); after a review of KN 27 + 53 = 80; with Vinaya Vibhaṅga 83, 2 of them Vinaya; with the whole Vinaya 106: the 18 in Khandhaka and Parivāra are all in

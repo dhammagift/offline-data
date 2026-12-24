@@ -1953,6 +1953,49 @@ def tail_split(toks, body, assign):
     return moves
 
 
+END_TITLE = re.compile(r'(vaggo|vagge|samyuttam|pannasako|pannasakam|nipato)$|^(samatt|nitthit)')
+
+
+def end_title_split(toks, body, assign):
+    """A section's end title that the edition prints on the line of the last sentence, with the ordinal line ms
+    puts between (`Dasamaṁ.`) not printed: PTS sn22.92 2.6 `… suvimuttan ti || || Theravaggo catuttho || Tatruddānam
+    bhavati`, ms 2.7 `Dasamaṁ.`, 2.8 `Theravaggo catuttho.`; an2.31 1.13 `… paññāvimuttī ti. Bālavaggo tatiyo.`
+    When a segment up to three ahead is an ms end title (a few words, one of them …vaggo, …saṁyuttaṁ, …paṇṇāsako,
+    …nipāto, samatta-, niṭṭhita-) and the edition left it and every segment between empty, the words from where the
+    title reads (letters, 0.8 or more) to the end of the line go to it, with what follows the title on that line
+    (the edition's uddāna opening, `Sabbam eva Sāvatthinidānaṃ`). The words left must not read less like their own
+    ms text, and the title must not be in that ms text. -> number of moves"""
+    msw = [[norm(w) for w in t.split() if norm(w)] for _, t in body]
+    lr = lambda a, b: difflib.SequenceMatcher(None, ''.join(a), ''.join(b), autojunk=False).ratio() if a or b else 1
+    got = collections.defaultdict(list)
+    for i, a in enumerate(assign):
+        got[a].append(i)
+    has = lambda s: any(toks[i].norm for i in got.get(s, ()))
+    moves = 0
+    for si in sorted(got):
+        if not msw[si] or HEAD_KEY.search(body[si][0]):
+            continue
+        sj = next((s for s in range(si + 1, min(si + 4, len(body)))
+                   if sutta_of(body[s][0]) == sutta_of(body[si][0]) and 1 <= len(msw[s]) <= 5
+                   and any(END_TITLE.search(x) for x in msw[s])), None)
+        if sj is None or any(has(s) for s in range(si + 1, sj + 1)):
+            continue
+        ix = [i for i in got[si] if toks[i].norm]
+        w = [toks[i].norm for i in ix]
+        t = msw[sj]
+        if lr(t, msw[si][-len(t):]) >= 0.8:  # ms itself has the title in this line
+            continue
+        own = lr(w, msw[si])
+        for c in range(1, len(w) - len(t) + 1):
+            if lr(w[c:c + len(t)], t) >= 0.8 and lr(w[:c], msw[si]) >= own:
+                first = got[si].index(ix[c])
+                for i in got[si][first:]:
+                    assign[i] = sj
+                moves += 1
+                break
+    return moves
+
+
 def gap_fragments(toks, body, assign):
     """The start of a sentence left before a passage the edition does not print. PTS dn22 has no appiya / piya
     passage (ms 18.27-18.32); the alignment put `Katamañ ca bhikkhave`, the opening of the next question, in 18.27
@@ -2030,6 +2073,7 @@ def place(chunk, ms_paths, ed, out_dir, label, report, write_books=None):
     gap_fragments(chunk.toks, body, assign)
     danda_split(chunk.toks, body, assign)
     tail_split(chunk.toks, body, assign)
+    end_title_split(chunk.toks, body, assign)
     quote_ti_back(chunk.toks, body, assign)
     blocks = collections.defaultdict(list)
     for i, t in enumerate(chunk.toks):
@@ -2322,7 +2366,11 @@ def place(chunk, ms_paths, ed, out_dir, label, report, write_books=None):
             # its ms text, letters compared (PTS snp4.12:4.4 `diṭṭhi hi tesam pi tathā samattā. 882.`, ms `Diṭṭhī hi
             # tesampi tathā samattā.`: `tesam pi` and the verse number had made it longer than the ms line)
             own = ''.join(w for w in map(norm, ws) if not w.isdigit())
-            if difflib.SequenceMatcher(None, own, ''.join(mw), autojunk=False).ratio() >= 0.8:
+            # or it opens with the end line and goes on with what PTS prints after it (end_title_split: sn22.92:2.8
+            # `Theravaggo catuttho || Tatruddānam bhavati`)
+            head = ''.join(w for w in map(norm, ws[:len(mw)]) if not w.isdigit())
+            if difflib.SequenceMatcher(None, own, ''.join(mw), autojunk=False).ratio() >= 0.8 or \
+                    difflib.SequenceMatcher(None, head, ''.join(mw), autojunk=False).ratio() >= 0.8:
                 # its first word broken at a line end stays whole (PTS an1.60 `Accharā- saṅghāta-vaggo chaṭṭho`)
                 prv = next((x for x in reversed(allk[max(0, i - 3):i]) if text[x]), None)
                 pw = ' '.join(text[prv]).split() if prv else []
