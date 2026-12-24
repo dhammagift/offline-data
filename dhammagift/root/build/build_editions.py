@@ -1777,7 +1777,9 @@ def realign_window(toks, body, assign, width=30):
             run = range(b1 + 1, b2)
             if not run:
                 continue
-            gap = list(range(a1 + 1, a2))
+            gap = [g for g in range(a1 + 1, a2) if not is_subhead(body[A[g][1]][0]) or a2 - a1 - 1 == 1]
+            # a heading's ms words are left out when others stand there: its edition word went to it (Siam Rath dn29
+            # 9.10's last word `hotīti` into the heading 10.0)
             if len(run) > 2 * len(gap) + 4:
                 gap = []  # much more edition text than ms has here: it stays whole with the word before
             if not gap:
@@ -1824,7 +1826,12 @@ def realign_window(toks, body, assign, width=30):
             si += 1
             continue  # a segment would get words without one of them matching its ms text
         hits = collections.Counter(A[a][1] for a, _ in pairs)
-        if any(hits[j] < max(2, len(msw[j]) / 2) for j in {cand[i] for i in range(lo, hi) if toks[i].norm} - had):
+        # or its letters read as its ms text: Siam Rath dn29:5.8 `addhāyasmā ñāyapaṭipanno ñāyaṃ ārādhessatīti`, ms
+        # `addhāyasmā ñāyappaṭipanno ñāyamārādhessatī’ti` matches one word of three
+        letters = lambda j: difflib.SequenceMatcher(None, ''.join(toks[i].norm for i in range(lo, hi) if cand[i] == j),
+                                                    ''.join(msw[j]), autojunk=False).ratio()
+        if any(hits[j] < max(2, len(msw[j]) / 2) and letters(j) < 0.8
+               for j in {cand[i] for i in range(lo, hi) if toks[i].norm} - had):
             si += 1
             continue  # a segment it fills must match at least half its ms words: a repeated formula can fool the
             # window (PTS sn12.51 10.2 got `sukhaṃ ce vedanaṃ vedayati visaññutto taṃ`, the words of 10.4)
@@ -1833,7 +1840,10 @@ def realign_window(toks, body, assign, width=30):
         def like(a, j):  # how much the words a gives segment j read like its ms text
             w = [toks[i].norm for i in range(lo, hi) if a[i] == j and toks[i].norm]
             return difflib.SequenceMatcher(None, w, msw[j], autojunk=False).ratio() if w or msw[j] else 1
-        if any(like(cand, j) < like(assign, j) - 0.1 for j in ix):
+        def like_l(a, j):  # the same by letters: Siam Rath dn29:4.13 `evañhetaṃ`, ms `Evaṁ hetaṁ`
+            w = ''.join(toks[i].norm for i in range(lo, hi) if a[i] == j and toks[i].norm)
+            return difflib.SequenceMatcher(None, w, ''.join(msw[j]), autojunk=False).ratio() if w or msw[j] else 1
+        if any(like(cand, j) < like(assign, j) - 0.1 and like_l(cand, j) < like_l(assign, j) - 0.1 for j in ix):
             si += 1
             continue  # no segment may read less like its ms text than before (PTS dn19 prints paragraphs in another
             # order: the window cut them into pieces)
@@ -1843,7 +1853,7 @@ def realign_window(toks, body, assign, width=30):
             assign[lo:hi] = cand[lo:hi]
             got = collections.Counter(a for i, a in enumerate(assign) if toks[i].norm)
             done += 1
-            si = ix[-1] + 1
+            si += 1  # the same window again from the next segment: what it moved can swell one further on (Siam Rath dn29:7.5)
         else:
             si += 1
     return done
