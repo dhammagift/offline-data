@@ -1323,11 +1323,45 @@ def spacing(A, B):
     return got, pairs
 
 
-def align(toks, segs, slots_before=None, with_matched=False):
+def pe_expanded(segs):
+    """ms words of each segment for matching, `…pe…` read as the words it stands for: the stretch between the words
+    around it at their last earlier occurrence in the same sutta. Editions that print a repeat in full (PTS mn60:7.2
+    `Tatra gahapatayo … evaṃdiṭṭhino: Na-tthi dinnaṃ … pavedentīti, tesam-etaṃ`, ms `‘natthi dinnaṁ …pe… ye imañca
+    lokaṁ`) otherwise match the full ms text of the first occurrence and pull the block between them into one
+    segment. Only for the matching: the edition text and its placement rules are not touched. -> [[norm words]]"""
+    out, flat, cur = [], [], None
+    for k, t in segs:
+        if sutta_of(k) != cur:
+            cur, flat = sutta_of(k), []
+        ws = [norm(w) for w in t.split() if norm(w)]
+        new = []
+        for p, w in enumerate(ws):
+            if w != 'pe':
+                new.append(w)
+                continue
+            pre, post = ws[max(0, p - 2):p], [x for x in ws[p + 1:p + 3] if x != 'pe']
+            gap = None
+            if pre and post and len(pre) + len(post) >= 3:
+                for x in range(len(flat) - len(pre), -1, -1):
+                    if flat[x:x + len(pre)] == pre:
+                        a = x + len(pre)
+                        y = next((y for y in range(a + 1, min(a + 300, len(flat) - len(post) + 1))
+                                  if flat[y:y + len(post)] == post), None)
+                        if y is not None and 'pe' not in flat[a:y]:
+                            gap = flat[a:y]
+                        break
+            new.extend(gap if gap else [w])
+        flat.extend(ws)
+        out.append(new)
+    return out
+
+
+def align(toks, segs, slots_before=None, with_matched=False, pe=False):
     """toks: edition Tok list; segs: [(key, text)] body segments;
     slots_before: {body seg index: [ms header texts]} used as title anchors.
     -> seg index per tok, match ratio."""
     b, bseg = [], []
+    exp = pe_expanded(segs) if pe else [[norm(w) for w in t.split() if norm(w)] for _, t in segs]
     for si, (_, t) in enumerate(segs):
         hs = (slots_before or {}).get(si, [])
         if hs:
@@ -1335,11 +1369,9 @@ def align(toks, segs, slots_before=None, with_matched=False):
             for hk in title_keys(hs[-1], vn):
                 b.append(hk)
                 bseg.append(si)
-        for w in t.split():
-            nw = norm(w)
-            if nw:
-                b.append(nw)
-                bseg.append(si)
+        for nw in exp[si]:
+            b.append(nw)
+            bseg.append(si)
     idx, a, vn = [], [], None
     for i, t in enumerate(toks):
         for c, h in t.heads:
@@ -1619,6 +1651,55 @@ def realign_glued(toks, body, before, assign, matched):
                               and not any(a[i] == si and toks[i].norm for i in range(lo, hi)))
         old_m = sum(1 for i in range(lo, hi) if i in matched)
         if empty(new_assign) < empty(assign) and len(sm) >= old_m:
+            assign[lo:hi] = new_assign[lo:hi]
+            matched -= set(range(lo, hi))
+            matched |= {lo + k for k in sm}
+            done += 1
+    return done
+
+
+def realign_pe(toks, body, before, assign, matched):
+    """Each sutta whose ms text has `…pe…` is aligned again on its own with the peyyāla read as its words
+    (pe_expanded): PTS mn60 prints in full what ms 7.2, 10.2 abbreviate, and book-wide that full text matched the
+    first occurrence (5.2), the paragraphs between all going into 5.2-6.5. Kept only when the sutta's segments then
+    hold more of their own ms words (bag of words, +10 and +5%): book-wide the expansion makes words that were unique
+    anchors repeat, and a sutta that read right before can read worse (PTS an10.21, mn136). -> suttas realigned"""
+    spans = {}
+    for i, si in enumerate(assign):
+        s = sutta_of(body[si][0])
+        lo, hi = spans.get(s, (i, i))
+        spans[s] = (min(lo, i), max(hi, i + 1))
+    segs_of = collections.defaultdict(list)
+    for si, (k, _) in enumerate(body):
+        segs_of[sutta_of(k)].append(si)
+    msc = {}
+
+    def fit(a, lo, hi, ix):
+        got = collections.defaultdict(collections.Counter)
+        for i in range(lo, hi):
+            if toks[i].norm:
+                got[a[i]][toks[i].norm] += 1
+        n = 0
+        for si in ix:
+            if si not in msc:
+                msc[si] = collections.Counter(norm(w) for w in body[si][1].split() if norm(w))
+            n += sum((got[si] & msc[si]).values())
+        return n
+    done = 0
+    for s, (lo, hi) in spans.items():
+        ix = segs_of[s]
+        if not any('pe…' in body[si][1] for si in ix):
+            continue
+        if any(sutta_of(body[assign[i]][0]) != s for i in range(lo, hi)):
+            continue  # not one contiguous run of words
+        sub, _, sm = align(toks[lo:hi], [body[si] for si in ix],
+                           {0: before[ix[0]]} if before and ix[0] in before else {}, with_matched=True, pe=True)
+        new_assign = list(assign)
+        for k, x in enumerate(sub):
+            new_assign[lo + k] = ix[x]
+        old, new = fit(assign, lo, hi, ix), fit(new_assign, lo, hi, ix)
+        heads = lambda a: {a[i] for i in range(lo, hi) if toks[i].norm and is_subhead(body[a[i]][0])}
+        if new >= old + max(10, old * 0.05) and heads(new_assign) <= heads(assign):  # no text into an ms heading (BJT patthana1.10:364.0.1)
             assign[lo:hi] = new_assign[lo:hi]
             matched -= set(range(lo, hi))
             matched |= {lo + k for k in sm}
@@ -2068,6 +2149,7 @@ def place(chunk, ms_paths, ed, out_dir, label, report, write_books=None):
         chunk.toks = toks
     assign, score, matched = align_book(chunk.toks, body, before)
     realign_glued(chunk.toks, body, before, assign, matched)
+    realign_pe(chunk.toks, body, before, assign, matched)
     realign_window(chunk.toks, body, assign)
     rule_starts(chunk.toks, body, segs_all, assign)
     gap_fragments(chunk.toks, body, assign)

@@ -231,6 +231,14 @@ segments within three are a short end line (`Theravaggo catuttho.`, a word endin
 nipāto, or starting samatt-/niṭṭhit-) and are empty, the end line and what follows it move there. 295 segments of PTS in
 82 suttas, none fitting ms worse; breaks 1 091 → 1 053, no new one.
 
+A repeat that ms abbreviates with `…pe…` and an edition prints in full (`realign_pe`, 2026-12-24): PTS mn60:7.2
+`Tatra gahapatayo … Na-tthi dinnaṃ … pavedentīti`, ms `‘natthi dinnaṁ …pe… ye imañca lokaṁ`. Book-wide the full text
+matched the first occurrence (5.2) and the paragraphs between went into 5.2-6.5. Each sutta with `…pe…` in ms is
+aligned again on its own with the peyyāla read as the words between its neighbours at their last earlier occurrence
+in the sutta (`pe_expanded`), kept only when its segments then hold more of their own ms words (+10 and +5%) and no
+word goes into an ms heading. Expanding book-wide was tried and dropped: it made 15 PTS suttas worse (an10.21, mn136),
+the repeated words no longer anchoring. Breaks 1 053 → 1 023 (MN 48 → 20), no new one.
+
 `viewer/find_shifts.py` (from the f3 session) lists segments that still carry words of a neighbouring ms segment:
 168 before these rules, 51 after; with one-word shifts counted (f3 session) 167, then 57 in the nikāyas; after a
 review of those by eye 29 in the nikāyas (100 with KN); after a review of KN 27 + 53 = 80; with Vinaya Vibhaṅga 83, 2 of them Vinaya; with the whole Vinaya 106: the 18 in Khandhaka and Parivāra are all in
