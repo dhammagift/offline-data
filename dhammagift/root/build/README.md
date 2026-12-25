@@ -264,6 +264,11 @@ Counting words in order instead of as a bag was tried and dropped (it refused BJ
 4 258 segments in 166 suttas, none fitting ms worse; breaks 970 → 898, 55 new of 1-3 words at an edge next to
 segments filled.
 
+The edition's `Namo tassa…` at the end of the book's title line in a 0.x slot (Siam Rath pj1 `vinayapiṭake
+mahāvibhaṅgassa paṭhamo bhāgo namo tassa …`, BJT kd11) goes to the empty ms line Namo tassa… among the sutta's first
+two segments, unless title words follow it. `realign_dp` also takes a segment left with one word of four or more ms
+words as empty (PTS sn54.11:2.6 `ti`). 704 segments in 58 suttas; breaks 898 → 867.
+
 `viewer/find_shifts.py` (from the f3 session) lists segments that still carry words of a neighbouring ms segment:
 168 before these rules, 51 after; with one-word shifts counted (f3 session) 167, then 57 in the nikāyas; after a
 review of those by eye 29 in the nikāyas (100 with KN); after a review of KN 27 + 53 = 80; with Vinaya Vibhaṅga 83, 2 of them Vinaya; with the whole Vinaya 106: the 18 in Khandhaka and Parivāra are all in

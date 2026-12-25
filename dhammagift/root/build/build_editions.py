@@ -1749,10 +1749,12 @@ def realign_dp(toks, body, assign):
             continue  # not one contiguous run of words
         got = collections.Counter(assign[i] for i in range(lo, hi) if toks[i].norm)
         text = [si for si in ix if len(ms(si)) >= 2 and not is_subhead(body[si][0])]
-        if not any(not got[si] for si in text) or not any(got[si] > 1.2 * len(ms(si)) + 4 for si in ix):
+        bare = lambda g, si: g[si] <= (1 if len(ms(si)) >= 4 else 0)  # empty, or one word left of four or more
+        # (PTS sn54.11:2.6 held only `ti`, 2.5 its text)
+        if not any(bare(got, si) for si in text) or not any(got[si] > 1.2 * len(ms(si)) + 4 for si in ix):
             continue
         tset = set(text)
-        trouble = [p for p, si in enumerate(ix) if (si in tset and not got[si]) or got[si] > 1.2 * len(ms(si)) + 4]
+        trouble = [p for p, si in enumerate(ix) if (si in tset and bare(got, si)) or got[si] > 1.2 * len(ms(si)) + 4]
         clusters = [[trouble[0]]]  # the stretches around them, apart where they are far apart (PTS dn23 is long)
         for p in trouble[1:]:
             if p - clusters[-1][-1] > 20:
@@ -1830,7 +1832,7 @@ def realign_dp(toks, body, assign):
             if any(fit_u(new_assign, u) < fit_u(assign, u) for u in unit):
                 continue  # no sutta of the three may fit its ms text less (PTS sn17.26 lost to its neighbour)
             g2 = collections.Counter(new_assign[i] for i in range(lo, hi) if toks[i].norm)
-            empty = lambda g: sum(1 for si in text if not g[si])
+            empty = lambda g: sum(1 for si in text if bare(g, si))
             heads = lambda a: {a[i] for i in range(lo, hi) if toks[i].norm and is_subhead(body[a[i]][0])}
             if new >= old + max(5, old * 0.03) and empty(g2) < empty(got) and heads(new_assign) <= heads(assign):
                 assign[lo:hi] = new_assign[lo:hi]
@@ -2398,6 +2400,30 @@ def place(chunk, ms_paths, ed, out_dir, label, report, write_books=None):
             if 'namo' in nxt and 'sammasambuddhassa' in nxt[nxt.index('namo'):]:
                 n = nxt.index('sammasambuddhassa', nxt.index('namo')) + 1
                 text[k], text[k2] = [' '.join(ws[:n])], ([' '.join(ws[n:])] if ws[n:] else [])
+    # and the edition's Namo tassa at the end of the book's title line, in a 0.x slot (Siam Rath pj1 `vinayapiṭake
+    # mahāvibhaṅgassa paṭhamo bhāgo namo tassa …`, BJT kd11 `vinayapiṭake cullavaggapāḷi namo tassa …`), goes to the
+    # empty ms line Namo tassa… among the sutta's first two segments after 0.x (kd11 1.0 is `-`, 1.1.1 Namo tassa)
+    firsts = collections.defaultdict(list)
+    for k in allk:
+        if not k.split(':')[1].startswith('0.'):
+            firsts[sutta_of(k)].append(k)
+    for s_, ks in firsts.items():
+        k = next((x for x in ks[:2] if ''.join(map(norm, ms_text.get(x, '').split())).startswith('namotassa')), None)
+        if not k or text[k]:
+            continue
+        for kk in slots.get(s_, []):
+            if not kk.split(':')[1].startswith('0.') or not text[kk]:
+                continue
+            ws = ' '.join(text[kk]).split()
+            nw = [norm(w) for w in ws]
+            if 'namo' not in nw or 'sammasambuddhassa' not in nw[nw.index('namo'):]:
+                continue
+            a = nw.index('namo')
+            b = nw.index('sammasambuddhassa', a) + 1
+            if any(nw[b:]):
+                continue  # words after it: they would come before it
+            text[kk], text[k] = ([' '.join(ws[:a])] if ws[:a] else []), [' '.join(ws[a:])]
+            break
     # an empty ms heading (0.x, N.0) takes its title, word for word, from the end of the text segment before or the
     # start of the one after, where the edition printed it in the text (VRI vb17 `Ekakaṃ. 2. Dukamātikā (1)`, BJT dt1.2 `abbhantaramātikā.
     # pañcakkhandhā`); and an N.0 heading keeps only its title: the edition's text after it goes on to the next segment
