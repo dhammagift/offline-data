@@ -1707,6 +1707,120 @@ def realign_pe(toks, body, before, assign, matched):
     return done
 
 
+def realign_dp(toks, body, assign):
+    """A sutta repeating one formula with only a name changed (PTS sn55.6 `Yadā mayam bhante Bhagavantaṃ suṇāma
+    Kosalehi Malle cārikam pakkamissatī ti …` for Sāvatthī, Kosala, Malla, Vajjī, Kāsi, Magadha), where the edition
+    shortens some repeats, can be pulled a block off: sn55.6 5.3 held 4.6-5.3 and 4.6, 5.1 stayed empty. A sutta with
+    an empty ms text segment and a segment holding much more than its ms text (more than 1.5 times its words, +5)
+    is cut again as a whole: its words, in their order, into its segments in theirs, each segment's piece scored by
+    its words found in the segment's ms text (one point) less half a point for each word too many or too few; the best
+    cut over the whole sutta wins (dynamic programming). Kept only when the segments then hold more of their own ms
+    words (+5 and +3%), fewer ms text segments are left empty, and no word goes into an ms heading it did not hold.
+    -> suttas realigned"""
+    spans = {}
+    for i, si in enumerate(assign):
+        s = sutta_of(body[si][0])
+        lo, hi = spans.get(s, (i, i))
+        spans[s] = (min(lo, i), max(hi, i + 1))
+    segs_of = collections.defaultdict(list)
+    for si, (k, _) in enumerate(body):
+        segs_of[sutta_of(k)].append(si)
+    msw = {}
+
+    def ms(si):
+        if si not in msw:
+            msw[si] = [norm(w) for w in body[si][1].split() if norm(w)]
+        return msw[si]
+
+    def fit(a, lo, hi):
+        got = collections.defaultdict(collections.Counter)
+        for i in range(lo, hi):
+            if toks[i].norm:
+                got[a[i]][toks[i].norm] += 1
+        return sum(sum((c & collections.Counter(ms(si))).values()) for si, c in got.items())
+    done = 0
+    order = sorted(spans, key=lambda s: spans[s][0])
+    for n0, s in enumerate(order):
+        unit = order[max(0, n0 - 1):n0 + 2]  # with the suttas before and after: the shift can cross into the next
+        # (PTS, BJT, Siam Rath an2.112 print its two cases the other way round, and 1.3 held an2.113:1.1-1.3)
+        lo, hi = min(spans[u][0] for u in unit), max(spans[u][1] for u in unit)
+        ix = [si for u in unit for si in segs_of[u]]
+        if ix != sorted(ix) or any(sutta_of(body[assign[i]][0]) not in unit for i in range(lo, hi)):
+            continue  # not one contiguous run of words
+        if sum(len(segs_of[u]) for u in unit) > 400:
+            continue
+        got = collections.Counter(assign[i] for i in range(lo, hi) if toks[i].norm)
+        text = [si for si in ix if len(ms(si)) >= 2 and not is_subhead(body[si][0])]
+        if not any(not got[si] for si in text) or not any(got[si] > 1.5 * len(ms(si)) + 5 for si in ix):
+            continue
+        T = [i for i in range(lo, hi) if toks[i].norm]
+        if len(T) > 4000:
+            continue
+        w = [toks[i].norm for i in T]
+        was = [assign[i] for i in T]
+        n, S, NEG = len(T), len(ix), float('-inf')
+        f = [[NEG] * (n + 1) for _ in range(S + 1)]
+        back = [[0] * (n + 1) for _ in range(S + 1)]
+        f[0][0] = 0
+        for j, si in enumerate(ix):
+            want = collections.Counter(ms(si))
+            m = len(ms(si))
+            L = 3 * m + 15
+            fj, fn, bn = f[j], f[j + 1], back[j + 1]
+            top = max(fj) - 12  # cuts far behind the best so far are not followed (speed)
+            for a in range(n + 1):
+                if fj[a] < top:
+                    continue
+                have = collections.Counter()
+                ov = kept = 0
+                base = fj[a]
+                for b in range(a, min(n, a + L) + 1):
+                    if b > a:
+                        x = w[b - 1]
+                        if have[x] < want[x]:
+                            ov += 1
+                        have[x] += 1
+                        kept += was[b - 1] == si
+                    sc = base + ov - 0.5 * ((b - a) - ov) - 0.5 * (m - ov) + 0.01 * kept  # a tie keeps the old cut
+                    if sc > fn[b]:
+                        fn[b], bn[b] = sc, a
+        if f[S][n] == NEG:
+            continue
+        cut, b = [0] * S, n
+        for j in range(S, 0, -1):
+            a = back[j][b]
+            cut[j - 1] = (a, b)
+            b = a
+        new_assign = list(assign)
+        for j, (a, b) in enumerate(cut):
+            for k in range(a, b):
+                new_assign[T[k]] = ix[j]
+        last = new_assign[T[0]]
+        for i in range(lo, hi):  # words with no letters go with the word before
+            if toks[i].norm:
+                last = new_assign[i]
+            else:
+                new_assign[i] = last
+        if any(new_assign[i] > new_assign[i + 1] for i in range(max(0, lo - 1), min(len(assign) - 1, hi))):
+            continue  # out of order with the words around it (a Paṭṭhāna sutta whose segments stand in two places)
+        old, new = fit(assign, lo, hi), fit(new_assign, lo, hi)
+        def fit_u(a, u):  # one sutta's fit
+            got_u = collections.defaultdict(collections.Counter)
+            for i in range(lo, hi):
+                if toks[i].norm and sutta_of(body[a[i]][0]) == u:
+                    got_u[a[i]][toks[i].norm] += 1
+            return sum(sum((c & collections.Counter(ms(si))).values()) for si, c in got_u.items())
+        if any(fit_u(new_assign, u) < fit_u(assign, u) for u in unit):
+            continue  # no sutta of the three may fit its ms text less (PTS sn17.26 lost to its neighbour)
+        g2 = collections.Counter(new_assign[i] for i in range(lo, hi) if toks[i].norm)
+        empty = lambda g: sum(1 for si in text if not g[si])
+        heads = lambda a: {a[i] for i in range(lo, hi) if toks[i].norm and is_subhead(body[a[i]][0])}
+        if new >= old + max(5, old * 0.03) and empty(g2) < empty(got) and heads(new_assign) <= heads(assign):
+            assign[lo:hi] = new_assign[lo:hi]
+            done += 1
+    return done
+
+
 def realign_window(toks, body, assign, width=30):
     """A block repeated almost word for word, one right after the other, can pull the alignment one block back:
     Siam Rath dn29 prints `Taṁ kissa hetu? Evañhetaṁ, cunda, hoti durakkhāte …` (ms 4.12-5.9) and then the same
@@ -2161,6 +2275,7 @@ def place(chunk, ms_paths, ed, out_dir, label, report, write_books=None):
     realign_glued(chunk.toks, body, before, assign, matched)
     realign_pe(chunk.toks, body, before, assign, matched)
     realign_window(chunk.toks, body, assign)
+    realign_dp(chunk.toks, body, assign)
     rule_starts(chunk.toks, body, segs_all, assign)
     gap_fragments(chunk.toks, body, assign)
     danda_split(chunk.toks, body, assign)

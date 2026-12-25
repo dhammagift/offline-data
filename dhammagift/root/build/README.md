@@ -245,6 +245,18 @@ for `Evaṁ hetaṁ`); after a window is taken the next segment is looked at aga
 a heading gets no word when other ms words stand in the gap (9.10's `hotīti` went to 10.0). 564 segments, none fitting
 ms worse; breaks 1 023 → 990 (DN 55 → 35), no new one.
 
+A formula repeated with only a name changed can pull a sutta a block off (`realign_dp`, 2026-12-25): PTS sn55.6
+`Yadā mayam bhante Bhagavantaṃ suṇāma Kosalehi Malle cārikam pakkamissatī ti …`, where PTS shortens some repeats (5.3
+held 4.6-5.3); PTS, BJT and Siam Rath an2.112 print its two cases the other way round (1.3 held an2.113:1.1-1.3). A
+sutta, with the suttas before and after it, that has an empty ms text segment and one holding more than 1.5 times its
+ms words (+5) is cut again as a whole: its words in order into its segments in order, a piece scored by its words
+found in the segment's ms text less half a point for each word too many or too few, the best cut over the group won by
+dynamic programming (cuts 12 points behind the best are not followed); a tie keeps the old cut. Kept only when the
+segments hold more of their own ms words (+5 and +3%), fewer ms text segments are empty, no sutta of the group fits
+less, the words stay in order with those around (a Paṭṭhāna sutta has segments in two places) and no word goes into a
+heading. 1 389 segments in 165 suttas, 61 fitting ms better, one worse (PTS an10.225-228 by a word); breaks 990 → 970,
+13 new of one or two words at a segment's edge next to paragraphs it filled.
+
 `viewer/find_shifts.py` (from the f3 session) lists segments that still carry words of a neighbouring ms segment:
 168 before these rules, 51 after; with one-word shifts counted (f3 session) 167, then 57 in the nikāyas; after a
 review of those by eye 29 in the nikāyas (100 with KN); after a review of KN 27 + 53 = 80; with Vinaya Vibhaṅga 83, 2 of them Vinaya; with the whole Vinaya 106: the 18 in Khandhaka and Parivāra are all in
