@@ -257,6 +257,13 @@ less, the words stay in order with those around (a Paṭṭhāna sutta has segme
 heading. 1 389 segments in 165 suttas, 61 fitting ms better, one worse (PTS an10.225-228 by a word); breaks 990 → 970,
 13 new of one or two words at a segment's edge next to paragraphs it filled.
 
+Since the same day a group longer than 400 segments is cut in windows (±10 segments around each stretch of empty
+or swollen segments, stretches more than 20 apart apart), and a segment counts as swollen above 1.2 times its ms
+words +4: PTS dn23 11.22 held 11.23-11.25 with 11.27-11.32 empty, PTS sn49.1-12 2.8 held the uddāna of 4.1-4.3.
+Counting words in order instead of as a bag was tried and dropped (it refused BJT sn35.75 9.1-10.1, a right cut).
+4 258 segments in 166 suttas, none fitting ms worse; breaks 970 → 898, 55 new of 1-3 words at an edge next to
+segments filled.
+
 `viewer/find_shifts.py` (from the f3 session) lists segments that still carry words of a neighbouring ms segment:
 168 before these rules, 51 after; with one-word shifts counted (f3 session) 167, then 57 in the nikāyas; after a
 review of those by eye 29 in the nikāyas (100 with KN); after a review of KN 27 + 53 = 80; with Vinaya Vibhaṅga 83, 2 of them Vinaya; with the whole Vinaya 106: the 18 in Khandhaka and Parivāra are all in

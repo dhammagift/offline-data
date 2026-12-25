@@ -14,6 +14,7 @@ A_DIR, B_DIR, DG = sys.argv[1:4]
 APPLY = '--apply' in sys.argv
 n = 0
 skipped = []
+lines = []  # printed after all is written: a reader that stops early (| head) must not stop the apply
 for b in sorted(glob.glob(os.path.join(B_DIR, 'root', '**', '*.json'), recursive=True)
                 + glob.glob(os.path.join(B_DIR, 'reference', '**', '*.json'), recursive=True)):
     rel = os.path.relpath(b, B_DIR)
@@ -26,7 +27,7 @@ for b in sorted(glob.glob(os.path.join(B_DIR, 'root', '**', '*.json'), recursive
         continue
     ed = rel.split(os.sep)[2]
     for k in keys:
-        print(f'{ed}\t{k}\t{A.get(k, "")!r}\t->\t{B.get(k, "")!r}')
+        lines.append(f'{ed}\t{k}\t{A.get(k, "")!r}\t->\t{B.get(k, "")!r}')
     n += len(keys)
     if not os.path.exists(r):
         skipped.append((rel, 'not in repo'))
@@ -49,4 +50,8 @@ for b in sorted(glob.glob(os.path.join(B_DIR, 'root', '**', '*.json'), recursive
             raw = rx.sub(lambda m: kk + m.group(1) + nn + '"', raw)
         json.loads(raw)
         open(r, 'w', encoding='utf-8').write(raw)
+try:
+    print('\n'.join(lines))
+except BrokenPipeError:
+    pass
 print(f'# {n} segments changed; {"applied" if APPLY else "not applied (--apply)"}; left alone: {skipped}', file=sys.stderr)

@@ -1732,10 +1732,10 @@ def realign_dp(toks, body, assign):
             msw[si] = [norm(w) for w in body[si][1].split() if norm(w)]
         return msw[si]
 
-    def fit(a, lo, hi):
+    def fit(a, lo, hi, u=None):  # words standing in their segment that its ms text has (bag of words)
         got = collections.defaultdict(collections.Counter)
         for i in range(lo, hi):
-            if toks[i].norm:
+            if toks[i].norm and (u is None or sutta_of(body[a[i]][0]) == u):
                 got[a[i]][toks[i].norm] += 1
         return sum(sum((c & collections.Counter(ms(si))).values()) for si, c in got.items())
     done = 0
@@ -1747,77 +1747,94 @@ def realign_dp(toks, body, assign):
         ix = [si for u in unit for si in segs_of[u]]
         if ix != sorted(ix) or any(sutta_of(body[assign[i]][0]) not in unit for i in range(lo, hi)):
             continue  # not one contiguous run of words
-        if sum(len(segs_of[u]) for u in unit) > 400:
-            continue
         got = collections.Counter(assign[i] for i in range(lo, hi) if toks[i].norm)
         text = [si for si in ix if len(ms(si)) >= 2 and not is_subhead(body[si][0])]
-        if not any(not got[si] for si in text) or not any(got[si] > 1.5 * len(ms(si)) + 5 for si in ix):
+        if not any(not got[si] for si in text) or not any(got[si] > 1.2 * len(ms(si)) + 4 for si in ix):
             continue
-        T = [i for i in range(lo, hi) if toks[i].norm]
-        if len(T) > 4000:
-            continue
-        w = [toks[i].norm for i in T]
-        was = [assign[i] for i in T]
-        n, S, NEG = len(T), len(ix), float('-inf')
-        f = [[NEG] * (n + 1) for _ in range(S + 1)]
-        back = [[0] * (n + 1) for _ in range(S + 1)]
-        f[0][0] = 0
-        for j, si in enumerate(ix):
-            want = collections.Counter(ms(si))
-            m = len(ms(si))
-            L = 3 * m + 15
-            fj, fn, bn = f[j], f[j + 1], back[j + 1]
-            top = max(fj) - 12  # cuts far behind the best so far are not followed (speed)
-            for a in range(n + 1):
-                if fj[a] < top:
-                    continue
-                have = collections.Counter()
-                ov = kept = 0
-                base = fj[a]
-                for b in range(a, min(n, a + L) + 1):
-                    if b > a:
-                        x = w[b - 1]
-                        if have[x] < want[x]:
-                            ov += 1
-                        have[x] += 1
-                        kept += was[b - 1] == si
-                    sc = base + ov - 0.5 * ((b - a) - ov) - 0.5 * (m - ov) + 0.01 * kept  # a tie keeps the old cut
-                    if sc > fn[b]:
-                        fn[b], bn[b] = sc, a
-        if f[S][n] == NEG:
-            continue
-        cut, b = [0] * S, n
-        for j in range(S, 0, -1):
-            a = back[j][b]
-            cut[j - 1] = (a, b)
-            b = a
-        new_assign = list(assign)
-        for j, (a, b) in enumerate(cut):
-            for k in range(a, b):
-                new_assign[T[k]] = ix[j]
-        last = new_assign[T[0]]
-        for i in range(lo, hi):  # words with no letters go with the word before
-            if toks[i].norm:
-                last = new_assign[i]
+        tset = set(text)
+        trouble = [p for p, si in enumerate(ix) if (si in tset and not got[si]) or got[si] > 1.2 * len(ms(si)) + 4]
+        clusters = [[trouble[0]]]  # the stretches around them, apart where they are far apart (PTS dn23 is long)
+        for p in trouble[1:]:
+            if p - clusters[-1][-1] > 20:
+                clusters.append([p])
             else:
-                new_assign[i] = last
-        if any(new_assign[i] > new_assign[i + 1] for i in range(max(0, lo - 1), min(len(assign) - 1, hi))):
-            continue  # out of order with the words around it (a Paṭṭhāna sutta whose segments stand in two places)
-        old, new = fit(assign, lo, hi), fit(new_assign, lo, hi)
-        def fit_u(a, u):  # one sutta's fit
-            got_u = collections.defaultdict(collections.Counter)
-            for i in range(lo, hi):
-                if toks[i].norm and sutta_of(body[a[i]][0]) == u:
-                    got_u[a[i]][toks[i].norm] += 1
-            return sum(sum((c & collections.Counter(ms(si))).values()) for si, c in got_u.items())
-        if any(fit_u(new_assign, u) < fit_u(assign, u) for u in unit):
-            continue  # no sutta of the three may fit its ms text less (PTS sn17.26 lost to its neighbour)
-        g2 = collections.Counter(new_assign[i] for i in range(lo, hi) if toks[i].norm)
-        empty = lambda g: sum(1 for si in text if not g[si])
-        heads = lambda a: {a[i] for i in range(lo, hi) if toks[i].norm and is_subhead(body[a[i]][0])}
-        if new >= old + max(5, old * 0.03) and empty(g2) < empty(got) and heads(new_assign) <= heads(assign):
-            assign[lo:hi] = new_assign[lo:hi]
-            done += 1
+                clusters[-1].append(p)
+        ix0, lo0, hi0, text0 = ix, lo, hi, text
+        if len(ix0) <= 400:
+            clusters = [[10, len(ix0) - 11]]  # a short group is cut again whole
+        for cl in clusters:
+            ix, lo, hi = ix0[max(0, cl[0] - 10):cl[-1] + 11], lo0, hi0
+            got = collections.Counter(assign[i] for i in range(lo, hi) if toks[i].norm)
+            if len(ix) > 400:
+                continue
+            win = set(ix)
+            inwin = [i for i in range(lo, hi) if assign[i] in win]
+            if not inwin:
+                continue
+            lo, hi = inwin[0], inwin[-1] + 1
+            if any(assign[i] not in win for i in range(lo, hi)):
+                continue
+            text = [si for si in text0 if si in win]
+            T = [i for i in range(lo, hi) if toks[i].norm]
+            if len(T) > 4000:
+                continue
+            w = [toks[i].norm for i in T]
+            was = [assign[i] for i in T]
+            n, S, NEG = len(T), len(ix), float('-inf')
+            f = [[NEG] * (n + 1) for _ in range(S + 1)]
+            back = [[0] * (n + 1) for _ in range(S + 1)]
+            f[0][0] = 0
+            for j, si in enumerate(ix):
+                want = collections.Counter(ms(si))
+                m = len(ms(si))
+                L = 3 * m + 15
+                fj, fn, bn = f[j], f[j + 1], back[j + 1]
+                top = max(fj) - 12  # cuts far behind the best so far are not followed (speed)
+                for a in range(n + 1):
+                    if fj[a] < top:
+                        continue
+                    have = collections.Counter()
+                    ov = kept = 0
+                    base = fj[a]
+                    for b in range(a, min(n, a + L) + 1):
+                        if b > a:
+                            x = w[b - 1]
+                            if have[x] < want[x]:
+                                ov += 1
+                            have[x] += 1
+                            kept += was[b - 1] == si
+                        sc = base + ov - 0.5 * ((b - a) - ov) - 0.5 * (m - ov) + 0.01 * kept  # a tie keeps the old cut
+                        if sc > fn[b]:
+                            fn[b], bn[b] = sc, a
+            if f[S][n] == NEG:
+                continue
+            cut, b = [0] * S, n
+            for j in range(S, 0, -1):
+                a = back[j][b]
+                cut[j - 1] = (a, b)
+                b = a
+            new_assign = list(assign)
+            for j, (a, b) in enumerate(cut):
+                for k in range(a, b):
+                    new_assign[T[k]] = ix[j]
+            last = new_assign[T[0]]
+            for i in range(lo, hi):  # words with no letters go with the word before
+                if toks[i].norm:
+                    last = new_assign[i]
+                else:
+                    new_assign[i] = last
+            if any(new_assign[i] > new_assign[i + 1] for i in range(max(0, lo - 1), min(len(assign) - 1, hi))):
+                continue  # out of order with the words around it (a Paṭṭhāna sutta whose segments stand in two places)
+            old, new = fit(assign, lo, hi), fit(new_assign, lo, hi)
+            fit_u = lambda a, u: fit(a, lo, hi, u)  # one sutta's fit
+            if any(fit_u(new_assign, u) < fit_u(assign, u) for u in unit):
+                continue  # no sutta of the three may fit its ms text less (PTS sn17.26 lost to its neighbour)
+            g2 = collections.Counter(new_assign[i] for i in range(lo, hi) if toks[i].norm)
+            empty = lambda g: sum(1 for si in text if not g[si])
+            heads = lambda a: {a[i] for i in range(lo, hi) if toks[i].norm and is_subhead(body[a[i]][0])}
+            if new >= old + max(5, old * 0.03) and empty(g2) < empty(got) and heads(new_assign) <= heads(assign):
+                assign[lo:hi] = new_assign[lo:hi]
+                done += 1
     return done
 
 
