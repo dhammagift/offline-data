@@ -1731,13 +1731,22 @@ def realign_dp(toks, body, assign):
         if si not in msw:
             msw[si] = [norm(w) for w in body[si][1].split() if norm(w)]
         return msw[si]
+    bagw = {}
 
-    def fit(a, lo, hi, u=None):  # words standing in their segment that its ms text has (bag of words)
+    def bag(si):  # a quote closed on `ti` counts both ways: ms `bhavissatī’ti`, PTS `bhavissatī ti` (sn55.6:13.3)
+        if si not in bagw:
+            bagw[si] = []
+            for w in body[si][1].split():
+                parts = [norm(p) for p in re.split(r'[’”]', w) if norm(p)]
+                bagw[si] += parts + [norm(w)] if len(parts) > 1 else [norm(w)] if norm(w) else []
+        return bagw[si]
+
+    def fit(a, lo, hi, u=None, words=ms):  # words standing in their segment that its ms text has (bag of words)
         got = collections.defaultdict(collections.Counter)
         for i in range(lo, hi):
             if toks[i].norm and (u is None or sutta_of(body[a[i]][0]) == u):
                 got[a[i]][toks[i].norm] += 1
-        return sum(sum((c & collections.Counter(ms(si))).values()) for si, c in got.items())
+        return sum(sum((c & collections.Counter(words(si))).values()) for si, c in got.items())
     done = 0
     order = sorted(spans, key=lambda s: spans[s][0])
     for n0, s in enumerate(order):
@@ -1783,58 +1792,136 @@ def realign_dp(toks, body, assign):
             w = [toks[i].norm for i in T]
             was = [assign[i] for i in T]
             n, S, NEG = len(T), len(ix), float('-inf')
-            f = [[NEG] * (n + 1) for _ in range(S + 1)]
-            back = [[0] * (n + 1) for _ in range(S + 1)]
-            f[0][0] = 0
-            for j, si in enumerate(ix):
-                want = collections.Counter(ms(si))
-                m = len(ms(si))
-                L = 3 * m + 15
-                fj, fn, bn = f[j], f[j + 1], back[j + 1]
-                top = max(fj) - 12  # cuts far behind the best so far are not followed (speed)
-                for a in range(n + 1):
-                    if fj[a] < top:
-                        continue
-                    have = collections.Counter()
-                    ov = kept = 0
-                    base = fj[a]
-                    for b in range(a, min(n, a + L) + 1):
-                        if b > a:
-                            x = w[b - 1]
-                            if have[x] < want[x]:
-                                ov += 1
-                            have[x] += 1
-                            kept += was[b - 1] == si
-                        sc = base + ov - 0.5 * ((b - a) - ov) - 0.5 * (m - ov) + 0.01 * kept  # a tie keeps the old cut
-                        if sc > fn[b]:
-                            fn[b], bn[b] = sc, a
-            if f[S][n] == NEG:
+
+            def dp(alpha):
+                # f[e][a]: the best score of the segments so far with a words placed, the last segment empty (e=0) or not
+                # (e=1). Besides the words in their segment, ties go to fewer runs of empty segments between filled ones
+                # (-0.3 each) and fewer filled segments (-0.1 each): an edition prints the first of a repeat and abridges
+                # the rest, and the formula's words are the same in every repeat (PTS sn55.6 `Āsanne no Bhagavā ti` in 9.6,
+                # not 10.3; `Kāsīhi Vajjī || pe` whole in 10.2; `17. Yadā pana bhante Bhagavantaṃ suṇāma` in 13.1 next to
+                # 13.2, not in 12.4)
+                f = [[NEG] * (n + 1), [NEG] * (n + 1)]
+                f[1][0] = 0
+                backs = []
+                for j, si in enumerate(ix):
+                    want = collections.Counter(bag(si))
+                    m = len(bag(si))
+                    first = bag(si)[0] if m else None
+                    L = 3 * m + 15
+                    g = [[NEG] * (n + 1), [NEG] * (n + 1)]
+                    bk = [[None] * (n + 1), [None] * (n + 1)]
+                    # cuts far behind the best so far are not followed (speed); a cut is weighed less the words it has
+                    # placed (alpha 1: each worth up to 1), so that one leaving words for later segments (PTS sn55.6 kept `Kosalehi
+                    # Sāvatthiṃ …` for 13.2 past the abridged 10.2-12.6) is not cut off by one that placed them early
+                    top = max(v - alpha * a for e in (0, 1) for a, v in enumerate(f[e])) - 12
+                    for e in (0, 1):
+                        fe = f[e]
+                        for a in range(n + 1):
+                            if fe[a] - alpha * a < top:
+                                continue
+                            v = fe[a] - 0.5 * m - (0.3 if e else 0)
+                            if v > g[0][a]:
+                                g[0][a], bk[0][a] = v, (e, a)
+                            have = collections.Counter()
+                            ov = kept = 0
+                            # opening on its ms text's first word: the formula's words are the same in every repeat, its
+                            # first ones are not (PTS sn55.6 13.2 `Kosalehi Sāvatthiṃ cārikam …`)
+                            base = fe[a] - 0.1 + (0.5 if a < n and w[a] == first else 0)
+                            for b in range(a + 1, min(n, a + L) + 1):
+                                x = w[b - 1]
+                                if have[x] < want[x]:
+                                    ov += 1
+                                have[x] += 1
+                                kept += was[b - 1] == si
+                                v = base + ov - 0.5 * ((b - a) - ov) - 0.5 * (m - ov) + 0.01 * kept  # a tie keeps the old cut
+                                if v > g[1][b]:
+                                    g[1][b], bk[1][b] = v, (e, a)
+                    f = g
+                    backs.append(bk)
+                if max(f[0][n], f[1][n]) == NEG:
+                    return NEG, None
+                e = 0 if f[0][n] > f[1][n] else 1
+                best = f[e][n]
+                cut, b = [0] * S, n
+                for j in range(S - 1, -1, -1):
+                    e, a = backs[j][e][b]
+                    cut[j] = (a, b)
+                    b = a
+                return best, cut
+
+            def dp5():  # the first way (24.12): words in their segment only, ms words as printed
+                f = [[NEG] * (n + 1) for _ in range(S + 1)]
+                back = [[0] * (n + 1) for _ in range(S + 1)]
+                f[0][0] = 0
+                for j, si in enumerate(ix):
+                    want = collections.Counter(ms(si))
+                    m = len(ms(si))
+                    L = 3 * m + 15
+                    fj, fn, bn = f[j], f[j + 1], back[j + 1]
+                    top = max(fj) - 12
+                    for a in range(n + 1):
+                        if fj[a] < top:
+                            continue
+                        have = collections.Counter()
+                        ov = kept = 0
+                        for b in range(a, min(n, a + L) + 1):
+                            if b > a:
+                                x = w[b - 1]
+                                if have[x] < want[x]:
+                                    ov += 1
+                                have[x] += 1
+                                kept += was[b - 1] == si
+                            sc = fj[a] + ov - 0.5 * ((b - a) - ov) - 0.5 * (m - ov) + 0.01 * kept
+                            if sc > fn[b]:
+                                fn[b], bn[b] = sc, a
+                if f[S][n] == NEG:
+                    return NEG, None
+                cut, b = [0] * S, n
+                for j in range(S, 0, -1):
+                    a = back[j][b]
+                    cut[j - 1] = (a, b)
+                    b = a
+                return f[S][n], cut
+
+            def apply(cut):
+                na = list(assign)
+                for j, (a, b) in enumerate(cut):
+                    for k in range(a, b):
+                        na[T[k]] = ix[j]
+                last = na[T[0]]
+                for i in range(lo, hi):  # words with no letters go with the word before
+                    if toks[i].norm:
+                        last = na[i]
+                    else:
+                        na[i] = last
+                for i in range(hi - 2, lo - 1, -1):  # a word broken at a line end goes with its end (PTS mn60 `na- tthi`),
+                    # not one closing a quote with a dash (BJT cnd18:33.3 `upapajjissatī’ti-`)
+                    if toks[i].norm and re.search(r'[^\W\d_]-$', toks[i].text) and not re.search(r'[’”\'"]', toks[i].text):
+                        na[i] = na[i + 1]
+                return na
+            # three cuts, the one whose segments hold most of their own ms words kept, the first way on a tie (it
+            # keeps PTS dn23 `n' atthi …` 11.22-11.25 apart from `atthi …` 11.27-11.32, one bag of words): weighing
+            # placed words keeps a cut that leaves them for later (sn55.6 13.2 `Kosalehi Sāvatthiṃ`), not weighing them
+            # one that places a long text of no ms words early (PTS mn60 14.6)
+            cands = [apply(c) for _, c in (dp5(), dp(0), dp(1)) if c is not None]
+            if not cands:
                 continue
-            cut, b = [0] * S, n
-            for j in range(S, 0, -1):
-                a = back[j][b]
-                cut[j - 1] = (a, b)
-                b = a
-            new_assign = list(assign)
-            for j, (a, b) in enumerate(cut):
-                for k in range(a, b):
-                    new_assign[T[k]] = ix[j]
-            last = new_assign[T[0]]
-            for i in range(lo, hi):  # words with no letters go with the word before
-                if toks[i].norm:
-                    last = new_assign[i]
-                else:
-                    new_assign[i] = last
-            if any(new_assign[i] > new_assign[i + 1] for i in range(max(0, lo - 1), min(len(assign) - 1, hi))):
-                continue  # out of order with the words around it (a Paṭṭhāna sutta whose segments stand in two places)
-            old, new = fit(assign, lo, hi), fit(new_assign, lo, hi)
-            fit_u = lambda a, u: fit(a, lo, hi, u)  # one sutta's fit
-            if any(fit_u(new_assign, u) < fit_u(assign, u) for u in unit):
-                continue  # no sutta of the three may fit its ms text less (PTS sn17.26 lost to its neighbour)
-            g2 = collections.Counter(new_assign[i] for i in range(lo, hi) if toks[i].norm)
+            old = fit(assign, lo, hi)
             empty = lambda g: sum(1 for si in text if bare(g, si))
             heads = lambda a: {a[i] for i in range(lo, hi) if toks[i].norm and is_subhead(body[a[i]][0])}
-            if new >= old + max(5, old * 0.03) and empty(g2) < empty(got) and heads(new_assign) <= heads(assign):
+
+            def ok(na):
+                if any(na[i] > na[i + 1] for i in range(max(0, lo - 1), min(len(assign) - 1, hi))):
+                    return False  # out of order with the words around it (a Paṭṭhāna sutta in two places)
+                if any(fit(na, lo, hi, u) < fit(assign, lo, hi, u) for u in unit):
+                    return False  # no sutta of the three may fit its ms text less (PTS sn17.26 lost to its neighbour)
+                g2 = collections.Counter(na[i] for i in range(lo, hi) if toks[i].norm)
+                return fit(na, lo, hi) >= old + max(5, old * 0.03) and empty(g2) < empty(got) and heads(na) <= heads(assign)
+            # of the cuts that pass, the one whose segments hold most of their ms words (PTS dn28: the first way put a
+            # word in the heading 7.0, the second did not)
+            cands = [na for na in cands if ok(na)]
+            if cands:
+                new_assign = max(cands, key=lambda na: (fit(na, lo, hi), fit(na, lo, hi, words=bag)))
                 assign[lo:hi] = new_assign[lo:hi]
                 done += 1
     return done
@@ -2180,6 +2267,19 @@ def tail_split(toks, body, assign):
 END_TITLE = re.compile(r'(vaggo|vagge|samyuttam|pannasako|pannasakam|nipato)$|^(samatt|nitthit)')
 
 
+def title_of(m):
+    """the words of an ms end title that the edition prints too: a few words, one of them …vaggo, …saṁyuttaṁ,
+    niṭṭhita-…; or a sutta's name and its ordinal, the ordinal left out (Snp `Āḷavakasuttaṁ dasamaṁ.`, PTS
+    `ĀḶAVAKASUTTAṂ NIṬṬHITAṂ.`; `Mogharājamāṇavapucchā pannarasamā.`)"""
+    if not 1 <= len(m) <= 5:
+        return None
+    if any(END_TITLE.search(x) for x in m):
+        return m
+    if 2 <= len(m) <= 3 and ordinal(m[-1]) and re.search(r'(sutta|suttam|puccha)$', m[-2]):
+        return m[:-1]
+    return None
+
+
 def end_title_split(toks, body, assign):
     """A section's end title that the edition prints on the line of the last sentence, with the ordinal line ms
     puts between (`Dasamaṁ.`) not printed: PTS sn22.92 2.6 `… suvimuttan ti || || Theravaggo catuttho || Tatruddānam
@@ -2200,13 +2300,12 @@ def end_title_split(toks, body, assign):
         if not msw[si] or HEAD_KEY.search(body[si][0]):
             continue
         sj = next((s for s in range(si + 1, min(si + 4, len(body)))
-                   if sutta_of(body[s][0]) == sutta_of(body[si][0]) and 1 <= len(msw[s]) <= 5
-                   and any(END_TITLE.search(x) for x in msw[s])), None)
+                   if sutta_of(body[s][0]) == sutta_of(body[si][0]) and title_of(msw[s])), None)
         if sj is None or any(has(s) for s in range(si + 1, sj + 1)):
             continue
         ix = [i for i in got[si] if toks[i].norm]
         w = [toks[i].norm for i in ix]
-        t = msw[sj]
+        t = title_of(msw[sj])
         if lr(t, msw[si][-len(t):]) >= 0.8:  # ms itself has the title in this line
             continue
         own = lr(w, msw[si])
@@ -2619,13 +2718,32 @@ def place(chunk, ms_paths, ed, out_dir, label, report, write_books=None):
             # or it opens with the end line and goes on with what PTS prints after it (end_title_split: sn22.92:2.8
             # `Theravaggo catuttho || Tatruddānam bhavati`)
             head = ''.join(w for w in map(norm, ws[:len(mw)]) if not w.isdigit())
+            # or with the sutta's name, its ordinal printed as `niṭṭhitaṃ` (PTS snp1.10:17.5 `ĀḶAVAKASUTTAṂ NIṬṬHITAṂ.`,
+            # ms `Āḷavakasuttaṁ dasamaṁ.`)
+            tw = title_of(mw) or []
+            name = ''.join(map(norm, ws[:len(tw)]))
             if difflib.SequenceMatcher(None, own, ''.join(mw), autojunk=False).ratio() >= 0.8 or \
-                    difflib.SequenceMatcher(None, head, ''.join(mw), autojunk=False).ratio() >= 0.8:
+                    difflib.SequenceMatcher(None, head, ''.join(mw), autojunk=False).ratio() >= 0.8 or \
+                    tw and tw != mw and difflib.SequenceMatcher(None, name, ''.join(tw), autojunk=False).ratio() >= 0.8:
                 # its first word broken at a line end stays whole (PTS an1.60 `Accharā- saṅghāta-vaggo chaṭṭho`)
                 prv = next((x for x in reversed(allk[max(0, i - 3):i]) if text[x]), None)
                 pw = ' '.join(text[prv]).split() if prv else []
                 if pw and re.search(r'[^\W\d_]-$', pw[-1]) and ''.join(mw).startswith(norm(pw[-1]) + norm(ws[0])):
                     text[prv], text[k] = ([' '.join(pw[:-1])] if pw[:-1] else []), [pw[-1] + ' ' + ' '.join(ws)]
+                # what follows it that opens the next sutta's text goes there (PTS snp5.16:4.7
+                # `MOGHARĀJAMĀṆAVAPUCCHĀ NIṬṬHITĀ. 1120. "Jiṇṇo 'ham asmi`, snp5.17:1.1 `“Jiṇṇohamasmi abalo …`)
+                ws = ' '.join(text[k]).split()
+                j = len(tw) if tw and tw != mw else len(mw)
+                while j < len(ws) and (not norm(ws[j]) or norm(ws[j]).isdigit() or END_TITLE.search(norm(ws[j]))):
+                    j += 1
+                nx = next((x for x in allk[i + 1:i + 6] if ms_words(x) and not head_key(x)), None)
+                r = ''.join(map(norm, ws[j:]))
+                if j and len(r) >= 6 and nx and sutta_of(nx) != sutta_of(k):
+                    m = ''.join(ms_words(nx))
+                    have = ''.join(map(norm, ' '.join(text[nx]).split()))
+                    if difflib.SequenceMatcher(None, r, m[:len(r)], autojunk=False).ratio() >= 0.8 and \
+                            not have.startswith(m[:6]):
+                        text[k], text[nx] = [' '.join(ws[:j])], [' '.join(ws[j:])] + text[nx]
                 continue
             nxt = next((x for x in allk[i + 1:i + 8] if ms_words(x) and not head_key(x)), None)
             prv = next((x for x in reversed(allk[max(0, i - 3):i]) if text[x]), None)

@@ -269,6 +269,12 @@ mahāvibhaṅgassa paṭhamo bhāgo namo tassa …`, BJT kd11) goes to the empty
 two segments, unless title words follow it. `realign_dp` also takes a segment left with one word of four or more ms
 words as empty (PTS sn54.11:2.6 `ti`). 704 segments in 58 suttas; breaks 898 → 867.
 
+`realign_dp` tries three cuts of a group: the first way (one bag of words) and two that weigh an empty segment
+and split a word at a closing quote (`bhavissatī’ti` counts as `bhavissati` and `ti` too); each passes the same
+gates, the best that passes is kept (PTS sn55.6 13.2 `Kosalehi Sāvatthiṃ`, shortened by `Kāsīhi Vajjī || pe ||`).
+A word broken at a line end (`na-` / `tthi`, no quote) goes with its end. The PTS end-line rule keeps a sutta's
+end title (`ĀḶAVAKASUTTAṂ NIṬṬHITAṂ.`) and moves words after it that open the next sutta into its first segment.
+
 `viewer/find_shifts.py` (from the f3 session) lists segments that still carry words of a neighbouring ms segment:
 168 before these rules, 51 after; with one-word shifts counted (f3 session) 167, then 57 in the nikāyas; after a
 review of those by eye 29 in the nikāyas (100 with KN); after a review of KN 27 + 53 = 80; with Vinaya Vibhaṅga 83, 2 of them Vinaya; with the whole Vinaya 106: the 18 in Khandhaka and Parivāra are all in
