@@ -2264,6 +2264,47 @@ def tail_split(toks, body, assign):
     return moves
 
 
+def tail_shift(toks, body, assign):
+    """The end of a segment that belongs at the start of the next one, which holds words of its own (tail_split
+    takes only an empty next one): PTS and Siam Rath ud4.1:2.2 end in `upasaṅkamitvā kimikāḷāya nadiyā tīre
+    jaṅghāvihāraṃ anucaṅkamamāno anuvicaramāno`, ms 2.2 ends at `tenupasaṅkami.` and 2.3 holds those words (the
+    editions put `addasā kho` after them). A cut at a word moves the end when both segments then read more like their
+    own ms text (letters compared, each by 0.05 or more). -> number of moves"""
+    msw = [[norm(w) for w in t.split() if norm(w)] for _, t in body]
+    lr = lambda a, b: difflib.SequenceMatcher(None, ''.join(a), ''.join(b), autojunk=False).ratio() if a or b else 1
+    got = collections.defaultdict(list)
+    for i, a in enumerate(assign):
+        got[a].append(i)
+    moves = 0
+    for si in sorted(got):
+        sj = si + 1
+        if not msw[si] or sj >= len(body) or not msw[sj] or sutta_of(body[sj][0]) != sutta_of(body[si][0]):
+            continue
+        if any(HEAD_KEY.search(body[x][0]) or is_subhead(body[x][0]) for x in (si, sj)):
+            continue  # not into or out of a heading (MSO dn34:1.3.0 `Dve dhammā` took the next text's words)
+        ix, jx = got[si], got.get(sj, [])
+        words = [n for n, i in enumerate(ix) if toks[i].norm]
+        w = [toks[ix[n]].norm for n in words]
+        v = [toks[i].norm for i in jx if toks[i].norm]
+        if not v or len(w) < 2 or len(w) > 80 or min(jx) < max(ix):
+            continue
+        if 'pe' in msw[si] or 'pe' in msw[sj] or 'pe' in w or 'pe' in v:
+            continue  # an abbreviated text reads unlike the full one (BJT/PTS mn53:18.3 `…pe… dutiyaṁ jhānaṁ`)
+        own_i, own_j = lr(w, msw[si]), lr(v, msw[sj])
+        if own_i >= 0.95:
+            continue
+        best = None
+        for c in range(1, len(w)):
+            gi, gj = lr(w[:c], msw[si]) - own_i, lr(w[c:] + v, msw[sj]) - own_j
+            if gi >= 0.05 and gj >= 0.05 and (best is None or gi + gj > best[0]):
+                best = (gi + gj, c)
+        if best:
+            for n in range(words[best[1]], len(ix)):
+                assign[ix[n]] = sj
+            moves += 1
+    return moves
+
+
 END_TITLE = re.compile(r'(vaggo|vagge|samyuttam|pannasako|pannasakam|nipato)$|^(samatt|nitthit)')
 
 
@@ -2398,6 +2439,7 @@ def place(chunk, ms_paths, ed, out_dir, label, report, write_books=None):
     gap_fragments(chunk.toks, body, assign)
     danda_split(chunk.toks, body, assign)
     tail_split(chunk.toks, body, assign)
+    tail_shift(chunk.toks, body, assign)
     end_title_split(chunk.toks, body, assign)
     quote_ti_back(chunk.toks, body, assign)
     blocks = collections.defaultdict(list)
@@ -2886,6 +2928,52 @@ def pts_scan(path, d):
     return d
 
 
+MANUAL = None
+
+
+def manual_moves(path, d):
+    """Words moved by hand from one segment to the next or the one before, in the same sutta file
+    (compare/manual-moves.tsv: edition, from segment, to segment, the words exactly as the edition prints them).
+    The words must end the segment when they go forward and start it when they go back; when the text no longer
+    reads so (the edition or the build changed), the move is left out and said on stderr. Words are never added
+    or dropped: the file's word count is checked."""
+    global MANUAL
+    if MANUAL is None:
+        MANUAL = collections.defaultdict(list)
+        f = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'compare', 'manual-moves.tsv')
+        if os.path.exists(f):
+            for line in open(f, encoding='utf-8'):
+                if line.strip() and not line.startswith('#'):
+                    ed, src, dst, words = line.rstrip('\n').split('\t')[:4]
+                    MANUAL[(ed, src.split(':')[0])].append((src, dst, words.strip()))
+    m = re.search(r'([^/]+)_root-pli-([a-z]+)\.json$', path)
+    if not m or not d:
+        return d
+    moves = MANUAL.get((m.group(2), m.group(1)), [])
+    if not moves:
+        return d
+    count = lambda: sum(len(v.split()) for v in d.values())
+    before, keys = count(), list(d)
+    for src, dst, words in moves:
+        if src not in d or dst not in d or abs(keys.index(src) - keys.index(dst)) != 1:
+            print(f'manual move left out, no such neighbours: {m.group(2)} {src} -> {dst}', file=sys.stderr)
+            continue
+        text = d[src].strip()
+        forward = keys.index(dst) > keys.index(src)
+        if forward and (text == words or text.endswith(' ' + words)):
+            d[src] = (text[:-len(words)].strip() + ' ') if text != words else ''
+            d[dst] = words + ' ' + d[dst].lstrip() if d[dst].strip() else words + ' '
+        elif not forward and (text == words or text.startswith(words + ' ')):
+            d[src] = (text[len(words):].strip() + ' ') if text != words else ''
+            d[dst] = (d[dst].rstrip() + ' ' + words + ' ').lstrip()
+        else:
+            print(f'manual move left out, text no longer reads so: {m.group(2)} {src} -> {dst} {words!r}', file=sys.stderr)
+            continue
+        d[src] = '' if not d[src].strip() else d[src]
+    assert count() == before, (path, 'manual moves changed the word count')
+    return d
+
+
 def write_or_drop(path, d):
     """an empty file is not written, and one left from an earlier build is removed"""
     d = pts_scan(path, d)
@@ -2896,7 +2984,7 @@ def write_or_drop(path, d):
 
 
 def write(path, d):
-    d = pts_scan(path, d)
+    d = manual_moves(path, pts_scan(path, d))
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, 'w', encoding='utf-8') as f:
         json.dump(d, f, ensure_ascii=False, indent=2)
