@@ -2910,21 +2910,31 @@ def put_heads(heads, slots, text, para, ms_text=None):
 
 
 PTS_SCAN = None
+PTS_WORDS = []  # single misread words, pts-scan.json 'words'
 
 
 def pts_scan(path, d):
     """PTS segments read from the printed edition where the GRETIL input lacks the text (pts-scan.json), written
     over what the build placed there. First case: the input jumps from SN 12.66 para 20 into SN 12.68 para 4, so the
-    rest of SN 12.66 (with ahitāya dukkhāya at 13.10), SN 12.67 and the start of SN 12.68 were missing."""
+    rest of SN 12.66 (with ahitāya dukkhāya at 13.10), SN 12.67 and the start of SN 12.68 were missing.
+    Also single words the digital text misreads (pts-scan.json 'words': bukkhaṃ, ḍukkhaṃ, sukkhaṃ for the printed dukkhaṃ)."""
     global PTS_SCAN
     if not path.endswith('_root-pli-pts.json') or not d:
         return d
     if PTS_SCAN is None:
         f = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pts-scan.json')
-        PTS_SCAN = json.load(open(f, encoding='utf-8'))['segments'] if os.path.exists(f) else {}
+        scan = json.load(open(f, encoding='utf-8')) if os.path.exists(f) else {}
+        PTS_SCAN, PTS_WORDS[:] = scan.get('segments', {}), scan.get('words', [])
     for k in d:
         if k in PTS_SCAN:
             d[k] = PTS_SCAN[k]
+    for w in PTS_WORDS:
+        k = w['segment']
+        if k in d:
+            new = re.sub(r'(?<!\S)' + re.escape(w['digital']) + r'(?=[\s,.;:!?|’”\'"]|$)', w['print'], d[k], count=1)
+            if new == d[k]:
+                print(f"pts print word not found: {k} {w['digital']}", file=sys.stderr)
+            d[k] = new
     return d
 
 

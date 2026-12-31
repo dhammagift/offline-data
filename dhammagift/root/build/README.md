@@ -443,6 +443,10 @@ pp. 109-116, scan archive.org/details/in.ernet.dli.2015.281903 (PDF pp. 124-131)
 footnote at SN 12.66:13.10 (`B hitāya ukhāyāti`, the Burmese manuscript against `ahitāya dukkhāyāti`) is in the
 variants.
 
+Single words the GRETIL input misreads are corrected from the printed edition too (`pts-scan.json`, `words`: segment,
+digital word, printed word, where in the scan); `pts_scan()` replaces each word once and says on stderr when the word is
+no longer found. The print is kept as printed, its own misprints too. List and pages: `compare/pts-typos.md`.
+
 ## Variant readings
 
 One file per ms file, at SC's place and in SC's form, which the dg.db build mixes with SC's own
