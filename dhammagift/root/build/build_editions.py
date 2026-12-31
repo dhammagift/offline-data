@@ -2934,7 +2934,7 @@ MANUAL = None
 def manual_moves(path, d):
     """Words moved by hand from one segment to the next or the one before, in the same sutta file
     (compare/manual-moves.tsv: edition, from segment, to segment, the words exactly as the edition prints them).
-    The words must end the segment when they go forward and start it when they go back; when the text no longer
+    Segments between the two must be empty, so no word changes order. The words must end the segment when they go forward and start it when they go back; when the text no longer
     reads so (the edition or the build changed), the move is left out and said on stderr. Words are never added
     or dropped: the file's word count is checked."""
     global MANUAL
@@ -2955,8 +2955,9 @@ def manual_moves(path, d):
     count = lambda: sum(len(v.split()) for v in d.values())
     before, keys = count(), list(d)
     for src, dst, words in moves:
-        if src not in d or dst not in d or abs(keys.index(src) - keys.index(dst)) != 1:
-            print(f'manual move left out, no such neighbours: {m.group(2)} {src} -> {dst}', file=sys.stderr)
+        i, j = (keys.index(src), keys.index(dst)) if src in d and dst in d else (0, 0)
+        if i == j or any(d[k].strip() for k in keys[min(i, j) + 1:max(i, j)]):  # only over empty segments: no word changes order
+            print(f'manual move left out, not neighbours over empty segments: {m.group(2)} {src} -> {dst}', file=sys.stderr)
             continue
         text = d[src].strip()
         forward = keys.index(dst) > keys.index(src)
